@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>বিষয়ভিত্তিক প্রস্তুতি — অ্যাডমিন প্রিভিউ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/exam/js/supabase.js?v=20261130-subject-preparation"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#102a43;font-family:system-ui,"Noto Sans Bengali",sans-serif}
+header{background:#102a43;color:#fff;padding:18px}header .inner,main{max-width:1100px;margin:auto}header .inner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#cbd9e6;font-size:13px}a.back{padding:9px 12px;border:1px solid #8ca5b9;border-radius:8px;color:#fff;text-decoration:none;font-size:13px;font-weight:700}
+main{padding:18px 14px}.card{background:#fff;border:1px solid #dbe5ef;border-radius:13px;padding:17px;margin-bottom:14px;box-shadow:0 3px 12px #102a4308}
+h2{font-size:18px;margin:0 0 12px}label{display:block;margin:10px 0 5px;font-size:13px;font-weight:750;color:#334e68}
+select{width:100%;padding:11px;border:1px solid #bdcddd;border-radius:8px;background:#fff;color:#102a43;font:inherit}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.private-note{padding:11px;border-radius:9px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:13px;line-height:1.6}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tab{padding:9px 14px;border:1px solid #cbdceb;border-radius:9px;background:#e8f1f8;color:#173f5f;font-weight:750;cursor:pointer}.tab.active{background:#0f766e;border-color:#0f766e;color:#fff}
+.count{display:inline-block;margin-left:5px;padding:1px 7px;border-radius:99px;background:#ffffff2b;font-size:12px}
+.item{border:1px solid #dbe5ef;border-radius:10px;padding:13px;margin:9px 0;background:#fff}.item h3{font-size:15px;line-height:1.65;margin:0 0 8px}.item p{margin:7px 0;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}.meta{font-size:12px;color:#64748b;margin:5px 0}
+.option{padding:7px 9px;margin:5px 0;border-radius:7px;background:#f4f7fa;line-height:1.6}.option.correct{background:#e8f7ef;border:1px solid #a7dfbf;color:#166534;font-weight:750}
+.answer{margin-top:8px;padding:9px 11px;border-radius:8px;background:#eff6ff;color:#1e40af;line-height:1.7;white-space:pre-wrap}
+.status{padding:11px;border-radius:8px;background:#eff6ff;border:1px solid #dbeafe;color:#31506b;white-space:pre-wrap}.hidden{display:none!important}
+@media(max-width:650px){main{padding:12px 9px}.card{padding:13px}.grid{grid-template-columns:1fr}header .inner{align-items:flex-start}a.back{width:100%;text-align:center}.tab{flex:1}}
+</style>
+</head>
+<body>
+<header><div class="inner"><div><h1>📖 বিষয়ভিত্তিক প্রস্তুতি</h1><p>অ্যাডমিন প্রিভিউ · MCQ + CQ + Article</p></div><a class="back" href="admin.html">← অ্যাডমিন প্যানেলে ফিরুন</a></div></header>
+<main>
+<section id="authCard" class="card"><h2>অ্যাডমিন যাচাই</h2><div id="authStatus">লগইন যাচাই হচ্ছে…</div></section>
+<div id="app" class="hidden">
+<div class="private-note">🔒 এটি আপাতত শুধু অ্যাডমিনের জন্য। শিক্ষার্থীদের কোনো মেনু বা পাবলিক পেজে এই ফিচার যুক্ত করা হয়নি। Article-গুলোও ব্যক্তিগত খসড়া হিসেবে থাকবে।</div>
+<section class="card">
+<h2>বিষয় ও অধ্যায় নির্বাচন</h2>
+<div class="grid"><div><label for="subject">বিষয়</label><select id="subject"><option value="">বিষয় নির্বাচন করুন</option></select></div><div><label for="chapter">অধ্যায়</label><select id="chapter" disabled><option value="">আগে বিষয় নির্বাচন করুন</option></select></div></div>
+<div id="loadStatus" class="status">প্রথমে বিষয় ও অধ্যায় নির্বাচন করুন।</div>
+</section>
+<section id="results" class="card hidden">
+<h2 id="chapterTitle">অধ্যায়ভিত্তিক উপকরণ</h2>
+<nav class="tabs" aria-label="উপকরণের ধরন">
+<button class="tab active" data-kind="articles">বিষয়ভিত্তিক নোট <span class="count" id="articleCount">০</span></button>
+<button class="tab" data-kind="mcq">MCQ <span class="count" id="mcqCount">০</span></button>
+<button class="tab" data-kind="cq">CQ <span class="count" id="cqCount">০</span></button>
+</nav>
+<div id="articlesPanel"></div><div id="mcqPanel" class="hidden"></div><div id="cqPanel" class="hidden"></div>
+</section>
+</div>
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id),db=window.db;let session=null,subjects=[],chapters=[],activeKind='articles';
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function bn(v){return String(v).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[Number(d)]);}
+function fill(el,rows,placeholder){el.innerHTML='<option value="">'+esc(placeholder)+'</option>'+(rows||[]).map(x=>'<option value="'+x.id+'">'+esc(x.label)+'</option>').join('');}
+async function loadSubjects(){const r=await db.from('subjects').select('id,name').order('id');if(r.error)throw r.error;subjects=r.data||[];fill($('subject'),subjects.map(x=>({id:x.id,label:x.name})),'বিষয় নির্বাচন করুন');}
+async function loadChapters(subjectId){
+ const subject=subjects.find(x=>String(x.id)===String(subjectId));if(!subject)return [];
+ const f=await db.from('question_bank_folders').select('id,folder_name').eq('folder_name',subject.name);if(f.error)throw f.error;
+ const ids=(f.data||[]).map(x=>x.id);if(!ids.length)return [];
+ const s=await db.from('question_bank_sets').select('id,set_name,folder_id').in('folder_id',ids).order('set_name');if(s.error)throw s.error;
+ return s.data||[];
+}
+function activateTab(kind){
+ activeKind=kind;
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind===kind));
+ $('articlesPanel').classList.toggle('hidden',kind!=='articles');$('mcqPanel').classList.toggle('hidden',kind!=='mcq');$('cqPanel').classList.toggle('hidden',kind!=='cq');
+}
+function renderArticles(rows){
+ if(!rows.length)return '<div class="status">এই অধ্যায়ে এখনো কোনো Article যোগ করা হয়নি।</div>';
+ return rows.map(x=>'<article class="item"><h3>'+esc(x.topic_serial)+'. '+esc(x.topic_title)+'</h3><div class="meta">ব্যক্তিগত খসড়া · ক্রম '+bn(x.display_order||0)+'</div><p>'+esc(x.content_text)+'</p></article>').join('');
+}
+function renderMcq(rows){
+ if(!rows.length)return '<div class="status">এই অধ্যায়ে কোনো MCQ পাওয়া যায়নি।</div>';
+ const keys=['A','B','C','D'],labels=['ক','খ','গ','ঘ'];
+ return rows.map((x,i)=>{
+  const opts=[x.option_a,x.option_b,x.option_c,x.option_d];
+  return '<article class="item"><h3>'+bn(x.question_number||i+1)+'. '+esc(x.question_text)+'</h3>'+opts.map((o,j)=>'<div class="option '+(String(x.correct_answer||'').trim().toUpperCase()===keys[j]?'correct':'')+'">'+labels[j]+'. '+esc(o)+(String(x.correct_answer||'').trim().toUpperCase()===keys[j]?' ✓':'')+'</div>').join('')+(x.explanation?'<div class="answer">ব্যাখ্যা: '+esc(x.explanation)+'</div>':'')+'</article>';
+ }).join('');
+}
+function renderCq(rows){
+ if(!rows.length)return '<div class="status">এই অধ্যায়ে কোনো CQ পাওয়া যায়নি।</div>';
+ return rows.map((x,i)=>'<article class="item"><h3>'+bn(x.question_number||i+1)+'. '+esc(x.question_text)+'</h3>'+(x.reference_answer?'<div class="answer">নমুনা উত্তর: '+esc(x.reference_answer)+'</div>':'')+(x.explanation?'<div class="answer">ব্যাখ্যা: '+esc(x.explanation)+'</div>':'')+'</article>').join('');
+}
+async function loadContent(){
+ const subjectId=Number($('subject').value),chapterId=Number($('chapter').value);if(!subjectId||!chapterId)return;
+ $('loadStatus').textContent='প্রশ্ন ও Article লোড হচ্ছে…';$('results').classList.add('hidden');
+ try{
+  const [q,a]=await Promise.all([
+   db.from('questions').select('id,question_text,option_a,option_b,option_c,option_d,correct_answer,explanation,question_type,reference_answer,question_number').eq('subject_id',subjectId).eq('set_id',chapterId).order('question_number',{ascending:true,nullsFirst:false}).order('id'),
+   db.from('subject_articles').select('id,topic_serial,topic_title,content_text,display_order').eq('subject_id',subjectId).eq('chapter_set_id',chapterId).order('display_order').order('id')
+  ]);
+  if(q.error)throw q.error;if(a.error)throw a.error;
+  const rows=q.data||[],articles=a.data||[],mcq=rows.filter(x=>(x.question_type||'mcq')==='mcq'),cq=rows.filter(x=>x.question_type==='cq');
+  const subject=subjects.find(x=>x.id===subjectId),chapter=chapters.find(x=>x.id===chapterId);
+  $('chapterTitle').textContent=(subject?.name||'')+' — '+(chapter?.set_name||'');
+  $('articleCount').textContent=bn(articles.length);$('mcqCount').textContent=bn(mcq.length);$('cqCount').textContent=bn(cq.length);
+  $('articlesPanel').innerHTML=renderArticles(articles);$('mcqPanel').innerHTML=renderMcq(mcq);$('cqPanel').innerHTML=renderCq(cq);
+  $('loadStatus').textContent='লোড সম্পন্ন: '+bn(articles.length)+'টি Article, '+bn(mcq.length)+'টি MCQ ও '+bn(cq.length)+'টি CQ পাওয়া গেছে।';
+  $('results').classList.remove('hidden');activateTab(activeKind);
+ }catch(e){$('loadStatus').textContent='উপকরণ লোড হয়নি: '+(e.message||String(e));}
+}
+$('subject').addEventListener('change',async()=>{
+ $('chapter').disabled=true;$('chapter').innerHTML='<option value="">অধ্যায় লোড হচ্ছে…</option>';$('results').classList.add('hidden');
+ if(!$('subject').value){$('chapter').innerHTML='<option value="">আগে বিষয় নির্বাচন করুন</option>';return}
+ try{chapters=await loadChapters($('subject').value);fill($('chapter'),chapters.map(x=>({id:x.id,label:x.set_name})),'অধ্যায় নির্বাচন করুন');$('chapter').disabled=!chapters.length;if(!chapters.length)$('loadStatus').textContent='এই বিষয়ের কোনো অধ্যায়/সেট পাওয়া যায়নি।'}
+ catch(e){$('loadStatus').textContent='অধ্যায় লোড হয়নি: '+e.message}
+});
+$('chapter').addEventListener('change',loadContent);
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.kind)));
+async function init(){if(!db){$('authStatus').textContent='Supabase সংযোগ পাওয়া যায়নি।';return}try{const r=await db.auth.getSession();if(r.error)throw r.error;session=r.data?.session||null;if(!session){$('authStatus').textContent='অ্যাডমিন লগইন প্রয়োজন। home.html থেকে লগইন করে আবার খুলুন।';return}await loadSubjects();$('authCard').classList.add('hidden');$('app').classList.remove('hidden')}catch(e){$('authStatus').textContent='অ্যাডমিন যাচাই হয়নি: '+e.message}}
+init();
+})();
+</script>
+</body></html>
