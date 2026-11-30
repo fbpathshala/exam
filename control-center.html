@@ -42,7 +42,11 @@ main{padding:16px;max-width:1600px;margin:0 auto}
 .toolbar #managementToggle.header-link:hover{background:#115e59!important}
 .toolbar a#centralReturn.central-return{min-height:42px;padding:9px 12px;border:1px solid #cbd5e1!important;border-radius:8px;background:#f8fafc!important;color:#334155!important;-webkit-text-fill-color:#334155!important;box-shadow:none!important;font-size:13px;font-weight:700}
 .toolbar a#centralReturn.central-return:hover{background:#e8f1f8!important;filter:none;transform:none}
-.note{margin:0 0 12px;padding:10px 12px;border:1px solid #e2e8f0;border-left:3px solid #0f766e;border-radius:8px;background:#f8fafc;color:#475569;line-height:1.55}\n.question-bank-pickers{display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%;margin:0;padding:0}\n.question-bank-pickers label{display:flex;align-items:center;gap:8px;font-weight:750;color:#173f5f!important}\n.question-bank-pickers select{min-height:42px;min-width:180px;padding:8px 10px;border:1px solid #b8c8d8;border-radius:8px;background:#fff;color:#173f5f;font:inherit}\n@media(max-width:760px){.question-bank-pickers{display:grid;grid-template-columns:1fr}.question-bank-pickers label{display:grid;gap:5px}.question-bank-pickers select{width:100%;min-width:0}}
+.note{margin:0 0 12px;padding:10px 12px;border:1px solid #e2e8f0;border-left:3px solid #0f766e;border-radius:8px;background:#f8fafc;color:#475569;line-height:1.55}
+.question-bank-pickers{display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%;margin:0;padding:0}
+.question-bank-pickers label{display:flex;align-items:center;gap:8px;font-weight:750;color:#173f5f!important}
+.question-bank-pickers select{min-height:42px;min-width:180px;padding:8px 10px;border:1px solid #b8c8d8;border-radius:8px;background:#fff;color:#173f5f;font:inherit}
+@media(max-width:760px){.question-bank-pickers{display:grid;grid-template-columns:1fr}.question-bank-pickers label{display:grid;gap:5px}.question-bank-pickers select{width:100%;min-width:0}}
 .framewrap{height:calc(100vh - 285px);min-height:380px;border:1px solid #dbe5ef;border-radius:12px;background:#fff}
 .framewrap.materials-content-frame{height:auto;min-height:0;overflow:visible}
 .framewrap.materials-content-frame iframe{height:900px}
@@ -202,7 +206,11 @@ managementFrame.addEventListener("load",cleanEmbeddedManagement);
 document.getElementById("managementToggle").addEventListener("click",()=>{managementView=!managementView;activeManagementLevel=0;render()});
 document.getElementById("reviewTypeFilter").addEventListener("change",e=>{selectedReviewType=e.target.value||"ALL";render()});
 document.getElementById("care").addEventListener("change",()=>{activeManagementLevel=0;selectedReviewType="ALL";render()});
-function bankQuestionBankUrl(){return selectedBankDivision==="job"?"question_bank.html?division=job&type="+encodeURIComponent(selectedBankQuestionType)+"&embedded=1":"https://fbpathshala.github.io/academic/question-bank.html?type="+encodeURIComponent(selectedBankQuestionType)+"&embedded=1"}\nfunction updateQuestionBankRoute(){const frame=document.getElementById("workspace");if(active!=="question-bank")return;frame.src=selectedBankDivision&&selectedBankQuestionType?freshSectionUrl(bankQuestionBankUrl()):"about:blank"}\ndocument.getElementById("bankDivision").addEventListener("change",e=>{selectedBankDivision=e.target.value;updateQuestionBankRoute()});\ndocument.getElementById("bankQuestionType").addEventListener("change",e=>{selectedBankQuestionType=e.target.value;updateQuestionBankRoute()});\ndocument.getElementById("centralReturn").addEventListener("click",e=>{
+function bankQuestionBankUrl(){return selectedBankDivision==="job"?"question_bank.html?division=job&type="+encodeURIComponent(selectedBankQuestionType)+"&embedded=1":"https://fbpathshala.github.io/academic/question-bank.html?type="+encodeURIComponent(selectedBankQuestionType)+"&embedded=1"}
+function updateQuestionBankRoute(){const frame=document.getElementById("workspace");if(active!=="question-bank")return;frame.src=selectedBankDivision&&selectedBankQuestionType?freshSectionUrl(bankQuestionBankUrl()):"about:blank"}
+document.getElementById("bankDivision").addEventListener("change",e=>{selectedBankDivision=e.target.value;updateQuestionBankRoute()});
+document.getElementById("bankQuestionType").addEventListener("change",e=>{selectedBankQuestionType=e.target.value;updateQuestionBankRoute()});
+document.getElementById("centralReturn").addEventListener("click",e=>{
   const r=routes[active], care=document.getElementById("care");
   if(r.universal){return;}
   if(managementView&&active==="materials"){return;}
