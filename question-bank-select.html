@@ -30,7 +30,8 @@ button:disabled{opacity:.45;cursor:not-allowed}p{margin:12px 0 0;color:#607086;f
 <script>
 const division=document.getElementById("careDivision"),type=document.getElementById("contentType"),open=document.getElementById("openBank"),hint=document.getElementById("hint");
 function sync(){type.disabled=!division.value;if(!division.value){type.value="";type.options[0].textContent="আগে বিভাগ নির্বাচন করুন"}else{type.options[0].textContent="প্রশ্নের ধরন নির্বাচন করুন"}open.disabled=!(division.value&&type.value);hint.textContent=division.value&&type.value?"নির্বাচন সম্পন্ন। এখন প্রশ্ন ব্যাংক খুলতে পারবেন।":"বিভাগ ও প্রশ্নের ধরন—দুটিই নির্বাচন করতে হবে।"}
-division.addEventListener("change",sync);type.addEventListener("change",sync);
+const preset=new URLSearchParams(location.search).get("division");if(["job","academic"].includes(preset))division.value=preset;
+division.addEventListener("change",sync);type.addEventListener("change",sync);sync();
 open.addEventListener("click",()=>{
  if(!division.value||!type.value)return;
  const care=division.value,kind=type.value;
