@@ -93,7 +93,7 @@ async function init(){
   if(error)throw new Error('অ্যাডমিন সেশন যাচাই করা যায়নি: '+error.message);
   if(!data.session)throw new Error('প্রশ্ন ব্যাংক দেখতে আগে কেন্দ্রীয় হোমপেজে অ্যাডমিন হিসেবে লগইন করুন।');
   const params=new URLSearchParams(location.search);
-  const requestedType=params.get('type');
+  const requestedType=params.get('type')||localStorage.getItem('jobQuestionBankType')||'';
   if(['mcq','cq'].includes(requestedType)&&$('filterType'))$('filterType').value=requestedType;
   injectCompactActionStyle();
   setupDivisionFilters();
