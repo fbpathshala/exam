@@ -1,41 +1,46 @@
 <!doctype html>
 <html lang="bn">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#102a43">
-<title>প্রশ্ন ব্যাংক</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43"><title>প্রশ্ন ব্যাংক নির্বাচন</title>
 <style>
 :root{font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;color:#102a43;background:#f3f7fb;--line:#dbe5ef}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}
 header{background:linear-gradient(125deg,#102a43,#0f766e);color:#fff;padding:28px 20px}
 header h1{width:min(760px,100%);margin:0 auto;font-size:clamp(24px,4vw,32px)}
 main{width:min(760px,100%);margin:auto;padding:28px 20px}
-.division-picker{max-width:520px;margin:8px auto;padding:20px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px #102a4308}
-.division-picker label{display:block;font-weight:800;margin-bottom:10px}
-.division-picker select{width:100%;min-height:50px;padding:12px;border:1px solid #b8c9d8;border-radius:10px;background:#fff;color:#102a43;font:inherit;font-weight:700}
-.division-picker p{margin:12px 0 0;color:#607086;font-size:14px;line-height:1.6}
+.picker{max-width:540px;margin:8px auto;padding:22px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px #102a4308}
+.field{margin-bottom:18px}.field label{display:block;font-weight:800;margin-bottom:9px}
+.field select{width:100%;min-height:50px;padding:12px;border:1px solid #b8c9d8;border-radius:10px;background:#fff;color:#102a43;font:inherit;font-weight:700}
+button{width:100%;min-height:50px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}p{margin:12px 0 0;color:#607086;font-size:14px;line-height:1.6}
 @media(max-width:520px){main{padding:20px 14px}}
 </style>
 </head>
 <body>
 <header><h1>🗂️ প্রশ্ন ব্যাংক</h1></header>
-<main>
-<section class="division-picker">
-<label for="careDivision">বিভাগ নির্বাচন করুন</label>
-<select id="careDivision" required>
-<option value="" selected>বিভাগ নির্বাচন করুন</option>
-<option value="job">Job Care</option>
-<option value="academic">Academic Care</option>
-</select>
-<p id="divisionHint" aria-live="polite">বিভাগ নির্বাচন করলে শুধু সেই বিভাগের প্রশ্ন ব্যাংক খুলবে।</p>
-</section>
+<main><section class="picker">
+<div class="field"><label for="careDivision">১. বিভাগ নির্বাচন করুন</label>
+<select id="careDivision" required><option value="">বিভাগ নির্বাচন করুন</option><option value="job">জব কেয়ার</option><option value="academic">একাডেমিক কেয়ার</option></select></div>
+<div class="field"><label for="contentType">২. প্রশ্নের ধরন নির্বাচন করুন</label>
+<select id="contentType" required disabled><option value="">আগে বিভাগ নির্বাচন করুন</option><option value="mcq">MCQ</option><option value="cq">CQ</option><option value="note">Note</option></select></div>
+<button id="openBank" type="button" disabled>প্রশ্ন ব্যাংক ওপেন করুন</button>
+<p id="hint" aria-live="polite">দুটি নির্বাচন বাধ্যতামূলক। নির্বাচন সম্পন্ন হলে সংশ্লিষ্ট অংশ খুলবে।</p>
+</section></main>
 <script>
-document.getElementById('careDivision').addEventListener('change', function(){
-  if(this.value === 'job') location.href = 'question-bank-type.html?care=job';
-  else if(this.value === 'academic') location.href = 'https://fbpathshala.github.io/academic/admin.html?view=questionBank';
+const division=document.getElementById("careDivision"),type=document.getElementById("contentType"),open=document.getElementById("openBank"),hint=document.getElementById("hint");
+function sync(){type.disabled=!division.value;if(!division.value){type.value="";type.options[0].textContent="আগে বিভাগ নির্বাচন করুন"}else{type.options[0].textContent="প্রশ্নের ধরন নির্বাচন করুন"}open.disabled=!(division.value&&type.value);hint.textContent=division.value&&type.value?"নির্বাচন সম্পন্ন। এখন প্রশ্ন ব্যাংক খুলতে পারবেন।":"বিভাগ ও প্রশ্নের ধরন—দুটিই নির্বাচন করতে হবে।"}
+division.addEventListener("change",sync);type.addEventListener("change",sync);
+open.addEventListener("click",()=>{
+ if(!division.value||!type.value)return;
+ const care=division.value,kind=type.value;
+ if(care==="academic"){
+   if(kind==="note") location.href="https://fbpathshala.github.io/academic/admin.html?view=materials";
+   else location.href="https://fbpathshala.github.io/academic/question-bank.html?type="+encodeURIComponent(kind);
+ }else{
+   if(kind==="note"){hint.textContent="জব কেয়ারের জন্য আলাদা Note সংরক্ষণ/ব্যবস্থাপনা এখনো যুক্ত হয়নি। MCQ বা CQ নির্বাচন করুন।";return}
+   location.href="question-bank-type.html?care=job&type="+encodeURIComponent(kind);
+ }
 });
 </script>
-</main>
-</body>
-</html>
+</body></html>
