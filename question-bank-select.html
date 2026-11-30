@@ -39,7 +39,7 @@ open.addEventListener("click",()=>{
    if(kind==="note") location.href="https://fbpathshala.github.io/academic/admin.html?view=materials";
    else location.href="https://fbpathshala.github.io/academic/question-bank.html?type="+encodeURIComponent(kind);
  }else{
-   if(kind==="note"){hint.textContent="জব কেয়ারের জন্য আলাদা Note সংরক্ষণ/ব্যবস্থাপনা এখনো যুক্ত হয়নি। MCQ বা CQ নির্বাচন করুন।";return}
+   if(kind==="note"){location.href="study-materials-admin.html?department=job_care&embedded=1";return}
    location.href="question-bank-type.html?care=job&type="+encodeURIComponent(kind);
  }
 });
