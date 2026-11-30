@@ -33,8 +33,9 @@ main{padding:28px 0 40px;flex:1}.back{display:inline-block;margin-bottom:18px;co
 <div class="note" id="note" hidden></div>
 </main>
 <script>
-const p=new URLSearchParams(location.search),care=p.get("care")==="academic"?"academic":"job";
+const p=new URLSearchParams(location.search),care=p.get("care")==="academic"?"academic":"job",requestedType=p.get("type");
 const heading=document.getElementById("heading"),back=document.getElementById("backLink"),mcq=document.getElementById("mcqLink"),cq=document.getElementById("cqLink"),note=document.getElementById("note");
+if(care==="job"&&["mcq","cq"].includes(requestedType)){localStorage.setItem("jobQuestionBankType",requestedType);location.href="question_bank.html?type="+encodeURIComponent(requestedType);}
 if(care==="academic"){
  heading.textContent="🎓 Academic Care — প্রশ্ন ব্যাংক";
  back.href="https://fbpathshala.github.io/exam/question-bank-select.html";
