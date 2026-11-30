@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>বিষয়ভিত্তিক নোট — Article ব্যবস্থাপনা</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/exam/js/supabase.js?v=20261130-subject-articles"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#102a43;font-family:system-ui,"Noto Sans Bengali",sans-serif}
+header{padding:18px;background:#102a43;color:#fff}header .inner,main{max-width:1050px;margin:auto}header .inner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#cbd9e6;font-size:13px}
+a.back{display:inline-block;padding:9px 12px;border:1px solid #8ca5b9;border-radius:8px;color:#fff;text-decoration:none;font-size:13px;font-weight:700}
+main{padding:18px 14px}.card{background:#fff;border:1px solid #dbe5ef;border-radius:13px;padding:18px;margin-bottom:14px;box-shadow:0 3px 12px #102a4308}
+h2{font-size:18px;margin:0 0 12px}label{display:block;margin:11px 0 5px;font-size:13px;font-weight:750;color:#334e68}
+input,select,textarea{width:100%;padding:11px;border:1px solid #bdcddd;border-radius:8px;background:#fff;color:#102a43;font:inherit}
+textarea{min-height:260px;line-height:1.75;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;border-radius:8px;padding:10px 14px;background:#0f766e;color:#fff;font:inherit;font-weight:750;cursor:pointer;margin:8px 6px 0 0}
+button.secondary{background:#e8f1f8;color:#173f5f;border:1px solid #cbdceb}button.danger{background:#b91c1c}
+.status{margin-top:10px;padding:10px 12px;border-radius:8px;background:#eff6ff;border:1px solid #dbeafe;color:#31506b;white-space:pre-wrap}
+.item{padding:13px;border:1px solid #dbe5ef;border-radius:10px;margin-top:9px;background:#fff}.item h3{margin:0 0 5px;font-size:16px}.meta{font-size:12px;color:#64748b;line-height:1.6}.preview{margin-top:9px;white-space:pre-wrap;line-height:1.7;color:#334e68;max-height:110px;overflow:hidden}
+.hidden{display:none!important}.private-note{padding:11px;border-radius:9px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:13px;line-height:1.6}
+@media(max-width:650px){main{padding:12px 9px}.card{padding:14px}.grid{grid-template-columns:1fr}header .inner{align-items:flex-start}a.back{width:100%;text-align:center}}
+</style>
+</head>
+<body>
+<header><div class="inner"><div><h1>📚 বিষয়ভিত্তিক নোট (Article)</h1><p>বিষয় → অধ্যায় → টপিক অনুযায়ী দীর্ঘ নোট সংরক্ষণ</p></div><a class="back" href="question-bank-select.html?division=job">← প্রশ্ন ব্যবস্থাপনায় ফিরুন</a></div></header>
+<main>
+<section id="authCard" class="card"><h2>অ্যাডমিন যাচাই</h2><div id="authStatus">লগইন যাচাই হচ্ছে…</div></section>
+<div id="app" class="hidden">
+<div class="private-note">🔒 এই Article-গুলো আপাতত শুধু অ্যাডমিন প্যানেলে থাকবে। শিক্ষার্থীদের জন্য কোনো প্রকাশনা বা পাবলিক অ্যাক্সেস চালু নেই।</div>
+<section class="card">
+<h2 id="formHeading">নতুন Article যোগ করুন</h2>
+<div class="grid">
+<div><label for="subject">বিষয়</label><select id="subject"><option value="">বিষয় নির্বাচন করুন</option></select></div>
+<div><label for="chapter">অধ্যায়</label><select id="chapter" disabled><option value="">আগে বিষয় নির্বাচন করুন</option></select></div>
+</div>
+<div class="grid">
+<div><label for="serial">টপিক নম্বর</label><input id="serial" maxlength="30" placeholder="যেমন: ১.১"></div>
+<div><label for="topicTitle">টপিকের শিরোনাম</label><input id="topicTitle" maxlength="220" placeholder="যেমন: ইতিহাসের উপাদান"></div>
+</div>
+<label for="content">সম্পূর্ণ নোট / Article</label>
+<textarea id="content" placeholder="এখানে আপনার প্রস্তুত করা সম্পূর্ণ নোট কপি-পেস্ট করুন…"></textarea>
+<div class="grid">
+<div><label for="displayOrder">প্রদর্শনের ক্রম</label><input id="displayOrder" type="number" min="0" step="1" value="0"></div>
+<div><label>প্রকাশনা</label><input value="ব্যক্তিগত খসড়া — শিক্ষার্থীরা দেখতে পাবে না" disabled></div>
+</div>
+<button id="save">Article সংরক্ষণ করুন</button><button id="reset" class="secondary" type="button">নতুন Article</button>
+<div id="formStatus" class="status hidden" role="status"></div>
+</section>
+<section class="card">
+<h2>সংরক্ষিত Article</h2>
+<div class="grid">
+<div><label for="listSubject">বিষয়</label><select id="listSubject"><option value="">বিষয় নির্বাচন করুন</option></select></div>
+<div><label for="listChapter">অধ্যায়</label><select id="listChapter" disabled><option value="">আগে বিষয় নির্বাচন করুন</option></select></div>
+</div>
+<div id="articleList" class="status">বিষয় ও অধ্যায় নির্বাচন করুন।</div>
+</section>
+</div>
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id),db=window.db;
+let session=null,subjects=[],chapters=[],editingId=null,busy=false;
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function say(id,msg,error){const el=$(id);el.textContent=msg;el.classList.remove('hidden');if(error)el.style.borderColor='#fecaca';else el.style.borderColor='#dbeafe';}
+function fill(el,rows,valueField,labelField,placeholder){el.innerHTML='<option value="">'+esc(placeholder)+'</option>'+(rows||[]).map(x=>'<option value="'+esc(x[valueField])+'">'+esc(x[labelField])+'</option>').join('');}
+async function loadSubjects(){
+ const r=await db.from('subjects').select('id,name').order('id');
+ if(r.error)throw r.error;subjects=r.data||[];
+ fill($('subject'),subjects,'id','name','বিষয় নির্বাচন করুন');fill($('listSubject'),subjects,'id','name','বিষয় নির্বাচন করুন');
+}
+async function getChapters(subjectId){
+ const s=subjects.find(x=>String(x.id)===String(subjectId));if(!s)return [];
+ const f=await db.from('question_bank_folders').select('id,folder_name').eq('folder_name',s.name);
+ if(f.error)throw f.error;const ids=(f.data||[]).map(x=>x.id);if(!ids.length)return [];
+ const r=await db.from('question_bank_sets').select('id,set_name,folder_id').in('folder_id',ids).order('set_name');
+ if(r.error)throw r.error;return r.data||[];
+}
+async function setChapterOptions(subjectId,targetId){
+ const target=$(targetId);target.disabled=true;target.innerHTML='<option value="">অধ্যায় লোড হচ্ছে…</option>';
+ if(!subjectId){target.innerHTML='<option value="">আগে বিষয় নির্বাচন করুন</option>';return []}
+ const rows=await getChapters(subjectId);target.innerHTML='<option value="">অধ্যায় নির্বাচন করুন</option>'+rows.map(x=>'<option value="'+x.id+'">'+esc(x.set_name)+'</option>').join('');target.disabled=!rows.length;
+ if(!rows.length)target.innerHTML='<option value="">এই বিষয়ের কোনো অধ্যায়/সেট পাওয়া যায়নি</option>';
+ return rows;
+}
+async function loadArticles(){
+ const subjectId=$('listSubject').value,chapterId=$('listChapter').value,el=$('articleList');
+ if(!subjectId||!chapterId){el.textContent='বিষয় ও অধ্যায় নির্বাচন করুন।';return}
+ el.textContent='Article লোড হচ্ছে…';
+ const r=await db.from('subject_articles').select('id,topic_serial,topic_title,content_text,display_order,created_at').eq('subject_id',Number(subjectId)).eq('chapter_set_id',Number(chapterId)).order('display_order').order('id');
+ if(r.error){el.textContent='Article লোড হয়নি: '+r.error.message;return}
+ if(!r.data?.length){el.textContent='এই অধ্যায়ে এখনো কোনো Article সংরক্ষণ করা হয়নি।';return}
+ el.innerHTML=r.data.map(x=>'<article class="item"><h3>'+esc(x.topic_serial)+'. '+esc(x.topic_title)+'</h3><div class="meta">ক্রম: '+esc(x.display_order)+' · ব্যক্তিগত খসড়া</div><div class="preview">'+esc(x.content_text)+'</div><button type="button" data-edit="'+x.id+'">সম্পাদনা</button><button type="button" class="danger" data-delete="'+x.id+'">মুছুন</button></article>').join('');
+ el.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>editArticle(b.dataset.edit)));
+ el.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>deleteArticle(b.dataset.delete)));
+}
+async function editArticle(id){
+ const r=await db.from('subject_articles').select('*').eq('id',Number(id)).single();
+ if(r.error){say('formStatus','Article খোলা যায়নি: '+r.error.message,true);return}
+ const x=r.data;editingId=x.id;
+ $('subject').value=String(x.subject_id);await setChapterOptions(x.subject_id,'chapter');$('chapter').value=String(x.chapter_set_id);
+ $('serial').value=x.topic_serial;$('topicTitle').value=x.topic_title;$('content').value=x.content_text;$('displayOrder').value=x.display_order??0;
+ $('formHeading').textContent='Article সম্পাদনা করুন';$('save').textContent='পরিবর্তন সংরক্ষণ করুন';$('formStatus').classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'});
+}
+async function deleteArticle(id){
+ if(!confirm('এই Article মুছে ফেলবেন?'))return;
+ const r=await db.from('subject_articles').delete().eq('id',Number(id));
+ if(r.error){say('formStatus','মুছতে সমস্যা: '+r.error.message,true);return}
+ await loadArticles();say('formStatus','Article মুছে ফেলা হয়েছে।');
+}
+function resetForm(){
+ editingId=null;$('formHeading').textContent='নতুন Article যোগ করুন';$('save').textContent='Article সংরক্ষণ করুন';
+ $('serial').value='';$('topicTitle').value='';$('content').value='';$('displayOrder').value='0';$('formStatus').classList.add('hidden');
+}
+async function saveArticle(){
+ if(busy)return;
+ const subjectId=Number($('subject').value),chapterId=Number($('chapter').value),serial=$('serial').value.trim(),title=$('topicTitle').value.trim(),content=$('content').value.trim();
+ if(!subjectId||!chapterId)return say('formStatus','বিষয় ও অধ্যায় নির্বাচন করুন।',true);
+ if(!serial||!title||!content)return say('formStatus','টপিক নম্বর, শিরোনাম ও সম্পূর্ণ নোট লিখুন।',true);
+ const payload={subject_id:subjectId,chapter_set_id:chapterId,topic_serial:serial,topic_title:title,content_text:content,display_order:Math.max(0,Number($('displayOrder').value)||0),published:false,created_by:session.user.id,updated_at:new Date().toISOString()};
+ busy=true;$('save').disabled=true;
+ const r=editingId?await db.from('subject_articles').update(payload).eq('id',editingId).select('id').single():await db.from('subject_articles').insert(payload).select('id').single();
+ busy=false;$('save').disabled=false;
+ if(r.error){say('formStatus','সংরক্ষণ হয়নি: '+r.error.message,true);return}
+ say('formStatus','Article ব্যক্তিগত খসড়া হিসেবে সংরক্ষিত হয়েছে। শিক্ষার্থীদের কাছে প্রকাশ করা হয়নি।');
+ resetForm();await loadArticles();
+}
+$('subject').addEventListener('change',async()=>{try{await setChapterOptions($('subject').value,'chapter')}catch(e){say('formStatus','অধ্যায় লোড হয়নি: '+e.message,true)}});
+$('listSubject').addEventListener('change',async()=>{try{await setChapterOptions($('listSubject').value,'listChapter');await loadArticles()}catch(e){$('articleList').textContent='অধ্যায় লোড হয়নি: '+e.message}});
+$('chapter').addEventListener('change',()=>{});
+$('listChapter').addEventListener('change',loadArticles);
+$('save').addEventListener('click',saveArticle);$('reset').addEventListener('click',resetForm);
+async function init(){
+ if(!db){$('authStatus').textContent='Supabase সংযোগ পাওয়া যায়নি।';return}
+ try{const r=await db.auth.getSession();if(r.error)throw r.error;session=r.data?.session||null;if(!session){$('authStatus').textContent='অ্যাডমিন লগইন প্রয়োজন। home.html থেকে লগইন করে আবার খুলুন।';return}
+ await loadSubjects();$('authCard').classList.add('hidden');$('app').classList.remove('hidden');
+ }catch(e){$('authStatus').textContent='অ্যাডমিন যাচাই হয়নি: '+(e.message||String(e))}
+}
+init();
+})();
+</script>
+</body></html>
