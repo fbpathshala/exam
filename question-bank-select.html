@@ -20,7 +20,7 @@ button:disabled{opacity:.45;cursor:not-allowed}p{margin:12px 0 0;color:#607086;f
 <body>
 <header><h1>🗂️ প্রশ্ন ব্যাংক</h1></header>
 <main><section class="picker">
-<div class="field"><label for="careDivision">১. বিভাগ নির্বাচন করুন</label>
+<div class="field" id="divisionField"><label for="careDivision">১. বিভাগ নির্বাচন করুন</label>
 <select id="careDivision" required><option value="">বিভাগ নির্বাচন করুন</option><option value="job">জব কেয়ার</option><option value="academic">একাডেমিক কেয়ার</option></select></div>
 <div class="field"><label for="contentType">২. প্রশ্নের ধরন নির্বাচন করুন</label>
 <select id="contentType" required disabled><option value="">আগে বিভাগ নির্বাচন করুন</option><option value="mcq">MCQ</option><option value="cq">CQ</option><option value="note">Note</option></select></div>
@@ -28,9 +28,9 @@ button:disabled{opacity:.45;cursor:not-allowed}p{margin:12px 0 0;color:#607086;f
 <p id="hint" aria-live="polite">দুটি নির্বাচন বাধ্যতামূলক। নির্বাচন সম্পন্ন হলে সংশ্লিষ্ট অংশ খুলবে।</p>
 </section></main>
 <script>
-const division=document.getElementById("careDivision"),type=document.getElementById("contentType"),open=document.getElementById("openBank"),hint=document.getElementById("hint");
+const division=document.getElementById("careDivision"),divisionField=document.getElementById("divisionField"),type=document.getElementById("contentType"),open=document.getElementById("openBank"),hint=document.getElementById("hint");
 function sync(){type.disabled=!division.value;if(!division.value){type.value="";type.options[0].textContent="আগে বিভাগ নির্বাচন করুন"}else{type.options[0].textContent="প্রশ্নের ধরন নির্বাচন করুন"}open.disabled=!(division.value&&type.value);hint.textContent=division.value&&type.value?"নির্বাচন সম্পন্ন। এখন প্রশ্ন ব্যাংক খুলতে পারবেন।":"বিভাগ ও প্রশ্নের ধরন—দুটিই নির্বাচন করতে হবে।"}
-const preset=new URLSearchParams(location.search).get("division");if(["job","academic"].includes(preset))division.value=preset;
+const preset=new URLSearchParams(location.search).get("division");if(["job","academic"].includes(preset)){division.value=preset;divisionField.hidden=true;type.disabled=false;type.options[0].textContent="প্রশ্নের ধরন নির্বাচন করুন";document.querySelector('label[for="contentType"]').textContent="১. প্রশ্নের ধরন নির্বাচন করুন";}
 division.addEventListener("change",sync);type.addEventListener("change",sync);sync();
 open.addEventListener("click",()=>{
  if(!division.value||!type.value)return;
