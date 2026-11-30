@@ -85,7 +85,7 @@ d.questions.forEach(q=>{
  children.push(new Paragraph({spacing:{before:140,after:60},children:[new TextRun({text:bn(q.number)+'. '+q.question_text,bold:true})]}));
  if(q.question_type==='cq'){
   children.push(new Paragraph({children:[new TextRun({text:'আপনার লিখিত উত্তর: ',bold:true}),new TextRun({text:q.written_answer||'উত্তর দেওয়া হয়নি'})]}));
-  if(revealAnswers&&q.reference_answer)children.push(new Paragraph({children:[new TextRun({text:'নমুনা উত্তর: ',bold:true}),new TextRun({text:q.reference_answer})]}));
+  if(revealAnswers&&q.reference_answer)children.push(new Paragraph({children:[new TextRun({text:'উত্তর: ',bold:true}),new TextRun({text:q.reference_answer})]}));
   children.push(new Paragraph({text:'প্রাপ্ত নম্বর: '+(q.marks_awarded??'—')+(q.reviewed_at?' (মূল্যায়িত)':' (মূল্যায়ন বাকি)')}));
   return;
  }
