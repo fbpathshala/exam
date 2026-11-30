@@ -94,7 +94,7 @@ async function init(){
   if(!data.session)throw new Error('প্রশ্ন ব্যাংক দেখতে আগে কেন্দ্রীয় হোমপেজে অ্যাডমিন হিসেবে লগইন করুন।');
   const params=new URLSearchParams(location.search);
   const requestedType=params.get('type')||localStorage.getItem('jobQuestionBankType')||'';
-  if(['mcq','cq'].includes(requestedType)&&$('filterType'))$('filterType').value=requestedType;
+  if(['mcq','cq'].includes(requestedType)){if($('filterType'))$('filterType').value=requestedType;if($('acFilterType'))$('acFilterType').value=requestedType;}
   injectCompactActionStyle();
   setupDivisionFilters();
 
