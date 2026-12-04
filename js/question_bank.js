@@ -17,7 +17,7 @@ function showQuestionCount(n,division=activeDivision,extra=''){const el=$('quest
 function showQuestionCountLoading(){const el=$('questionCount');if(el)el.textContent='ফিল্টার অনুযায়ী প্রশ্নের সংখ্যা হিসাব হচ্ছে…';}
 async function logout(){await dbx().auth.signOut();location.reload()}
 let activeDivision='job';
-const UPDATED_JOB_SET_ID=38;const UPDATED_JOB_BOOK_LAST_NUMBER=69;
+const UPDATED_JOB_SET_ID=38;const UPDATED_JOB_BOOK_LAST_NUMBER=79;
 function setupDivisionFilters(){
  const requested=new URLSearchParams(location.search).get('division');
  activeDivision=requested==='academic'?'academic':'job';
