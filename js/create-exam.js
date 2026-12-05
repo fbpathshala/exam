@@ -9,6 +9,7 @@
   let qs = [];
   let chosen = new Set();
   let loadedSet = "";
+  let activeQuestionType = "mcq";
 
   const say = (id, message) => {
     $(id).textContent = message;
@@ -30,9 +31,11 @@
   function visibleQuestions() {
     const subjectId = String(selectedSubject() || "").trim();
 
-    if (!subjectId) return qs;
-
     return qs.filter(q => {
+      const type = String(q.question_type || "mcq").trim().toLowerCase();
+      if (type !== activeQuestionType) return false;
+
+      if (!subjectId) return true;
       const questionSubjectId = String(q.subject_id ?? "").trim();
       return questionSubjectId !== "" && questionSubjectId === subjectId;
     });
@@ -43,10 +46,14 @@
 
     say("selectedQuestionCount", `নির্বাচিত প্রশ্ন: ${bn(chosen.size)}টি`);
 
+    const typeTotal = qs.filter(q =>
+      String(q.question_type || "mcq").trim().toLowerCase() === activeQuestionType
+    ).length;
+    const typeLabel = activeQuestionType === "cq" ? "লিখিত CQ" : "MCQ";
+
     say(
       "questionCount",
-      `সেটে মোট প্রশ্ন: ${bn(qs.length)}টি | ` +
-      `এখন দেখানো হচ্ছে: ${bn(visible.length)}টি`
+      `${typeLabel}: ${bn(typeTotal)}টি | বিষয় ফিল্টারে দেখানো হচ্ছে: ${bn(visible.length)}টি`
     );
   }
 
@@ -75,7 +82,7 @@
       const content = document.createElement("span");
       content.className = "question-content";
 
-      const type = String(q.question_type || "mcq").toLowerCase();
+      const type = String(q.question_type || "mcq").trim().toLowerCase();
       const typeTag = document.createElement("span");
       typeTag.textContent = type === "cq" ? "CQ — লিখিত" : "MCQ — বহুনির্বাচনী";
       typeTag.style.cssText = "display:inline-block;font-size:12px;font-weight:800;padding:2px 7px;border-radius:6px;background:" + (type === "cq" ? "#fff7ed;color:#9a3412" : "#eff6ff;color:#1d4ed8") + ";margin-bottom:5px";
@@ -226,7 +233,8 @@
           .from("questions")
           .select("*")
           .eq("set_id", Number(setId))
-          .order("id")
+          .order("question_number", { ascending: true, nullsFirst: false })
+          .order("id", { ascending: true })
           .range(from, from + pageSize - 1);
 
         if (result.error) throw result.error;
@@ -315,6 +323,13 @@
         resetQuestions();
       });
 
+      $("questionTypeSelect").addEventListener("change", () => {
+        activeQuestionType = $("questionTypeSelect").value === "cq" ? "cq" : "mcq";
+        // একই পরীক্ষায় ভুল করে MCQ ও CQ মিশে যাওয়া ঠেকাতে ধরন বদলালে আগের নির্বাচন পরিষ্কার হয়।
+        chosen.clear();
+        render();
+      });
+
       $("subjectSelect").addEventListener("change", () => {
         render();
       });
@@ -336,9 +351,10 @@
 
       $("createExam").addEventListener("click", createExam);
 
+      activeQuestionType = $("questionTypeSelect").value === "cq" ? "cq" : "mcq";
       say(
         "questionCount",
-        "প্রথমে ক্যাটাগরি, সাব-ক্যাটাগরি ও সেট নির্বাচন করুন।"
+        "প্রথমে MCQ/CQ-এর ধরন, ক্যাটাগরি, সাব-ক্যাটাগরি ও সেট নির্বাচন করুন।"
       );
 
     } catch (error) {
