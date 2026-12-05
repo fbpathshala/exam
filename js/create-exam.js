@@ -31,6 +31,8 @@
   function visibleQuestions() {
     const subjectId = String(selectedSubject() || "").trim();
 
+    // Question Bank-এর মতো মূল question_number অনুযায়ী numeric ক্রমে দেখানো হবে।
+    // একই নম্বর থাকলে id দিয়ে স্থিতিশীল ক্রম রাখা হবে।
     return qs.filter(q => {
       const type = String(q.question_type || "mcq").trim().toLowerCase();
       if (type !== activeQuestionType) return false;
@@ -38,6 +40,11 @@
       if (!subjectId) return true;
       const questionSubjectId = String(q.subject_id ?? "").trim();
       return questionSubjectId !== "" && questionSubjectId === subjectId;
+    }).sort((a, b) => {
+      const an = a.question_number == null || a.question_number === "" ? Number.POSITIVE_INFINITY : Number(a.question_number);
+      const bn = b.question_number == null || b.question_number === "" ? Number.POSITIVE_INFINITY : Number(b.question_number);
+      if (an !== bn) return an - bn;
+      return Number(a.id) - Number(b.id);
     });
   }
 
@@ -90,7 +97,10 @@
 
       const stem = document.createElement("span");
       stem.className = "question-stem";
-      stem.textContent = `${bn(index + 1)}। ${questionText(q)}`;
+      const originalNumber = q.question_number == null || q.question_number === ""
+        ? index + 1
+        : q.question_number;
+      stem.textContent = `${bn(originalNumber)}। ${questionText(q)}`;
       content.append(stem);
 
       const optionFields = [
