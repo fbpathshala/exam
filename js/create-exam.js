@@ -213,6 +213,12 @@
   async function init() {
     try {
       if (!db()) throw new Error("Supabase সংযোগ পাওয়া যায়নি।");
+      const stickyStyle = document.createElement("style");
+      stickyStyle.id = "multi-source-exam-selection-style";
+      stickyStyle.textContent = ".selected-question-counter{position:sticky;top:8px;z-index:40;display:block;width:max-content;max-width:100%;box-shadow:0 4px 14px rgba(15,23,42,.12)}#questionCount{position:relative;z-index:1}.question-options{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:600px){.question-options{grid-template-columns:1fr}}";
+      document.head.append(stickyStyle);
+      const help = document.querySelectorAll(".card")[1]?.querySelector(".hint");
+      if (help) help.textContent = "একাধিক ক্যাটাগরি/ফোল্ডার/সেট থেকে প্রশ্ন দেখুন—প্রতিটি সোর্সের নির্বাচিত প্রশ্ন জমা থাকবে। বিষয় নির্বাচন করলে পুরো প্রশ্নব্যাংকের সব সোর্স থেকে ওই বিষয়ের প্রশ্ন আসবে। কাউন্টার স্ক্রল করলেও উপরে থাকবে।";
       const categoryResult = await db().from("question_bank_categories").select("id,name").order("name");
       if (categoryResult.error) throw categoryResult.error;
       categories = categoryResult.data || [];
