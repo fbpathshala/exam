@@ -246,11 +246,10 @@
 
       $("questionTypeSelect").addEventListener("change", () => {
         activeQuestionType = $("questionTypeSelect").value === "cq" ? "cq" : "mcq";
-        // MCQ and CQ selections are intentionally kept separate by question_type.
-        // The exam creator submits only the currently active type.
-        selectedQuestions.clear();
+        // Keep selections from both types in the map; createExam filters by activeQuestionType.
+        // Switching the view must never silently discard previously selected questions.
         render();
-        say("questionMessage", "প্রশ্নের ধরন বদলেছে। MCQ ও CQ এক পরীক্ষায় মেশানো হবে না; বর্তমান ধরনের প্রশ্ন নির্বাচন করুন।");
+        say("questionMessage", "প্রশ্নের ধরন বদলেছে। MCQ ও CQ-এর নির্বাচন আলাদা থাকবে; আগের নির্বাচন অক্ষত আছে।");
       });
       subjectSelect.addEventListener("change", () => {
         resetQuestions(subjectSelect.value
