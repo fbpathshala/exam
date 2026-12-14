@@ -228,7 +228,7 @@
         link.textContent = "কেন্দ্রীয় অ্যাডমিন লগইন খুলুন";
         link.style.cssText = "font-weight:700;text-decoration:underline";
         message.append(note, link);
-        document.querySelectorAll("#create-exam-form input, #create-exam-form select, #create-exam-form button").forEach(el => { el.disabled = true; });
+        document.querySelectorAll("#examName, #duration, #marks, #negative, #passMark, #categorySelect, #folderSelect, #setSelect, #questionTypeSelect, #subjectSelect, #loadQuestions, #selectAll, #clearAll, #randomQuestionCount, #randomSelect, #createExam").forEach(el => { el.disabled = true; });
         return;
       }
       const stickyStyle = document.createElement("style");
