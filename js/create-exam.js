@@ -213,6 +213,24 @@
   async function init() {
     try {
       if (!db()) throw new Error("Supabase সংযোগ পাওয়া যায়নি।");
+      // Question-bank data is intentionally protected by Supabase RLS.
+      // Require the shared central-admin session before loading private sources.
+      const authResult = await db().auth.getSession();
+      if (authResult.error) throw authResult.error;
+      if (!authResult.data?.session?.user) {
+        say("questionMessage", "প্রশ্নব্যাংক দেখতে আগে কেন্দ্রীয় অ্যাডমিনে লগইন করুন।");
+        const message = $("createMessage");
+        message.replaceChildren();
+        const note = document.createElement("span");
+        note.textContent = "এই পেজে প্রশ্ন, ফোল্ডার ও বিষয় শুধু লগইন করা অ্যাডমিন দেখতে পারবেন। ";
+        const link = document.createElement("a");
+        link.href = "https://fbpathshala.github.io/home.html";
+        link.textContent = "কেন্দ্রীয় অ্যাডমিন লগইন খুলুন";
+        link.style.cssText = "font-weight:700;text-decoration:underline";
+        message.append(note, link);
+        document.querySelectorAll("#create-exam-form input, #create-exam-form select, #create-exam-form button").forEach(el => { el.disabled = true; });
+        return;
+      }
       const stickyStyle = document.createElement("style");
       stickyStyle.id = "multi-source-exam-selection-style";
       stickyStyle.textContent = ".selected-question-counter{position:sticky;top:8px;z-index:40;display:block;width:max-content;max-width:100%;box-shadow:0 4px 14px rgba(15,23,42,.12)}#questionCount{position:relative;z-index:1}.question-options{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:600px){.question-options{grid-template-columns:1fr}}";
