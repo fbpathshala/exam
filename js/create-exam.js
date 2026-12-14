@@ -246,10 +246,11 @@
 
       $("questionTypeSelect").addEventListener("change", () => {
         activeQuestionType = $("questionTypeSelect").value === "cq" ? "cq" : "mcq";
-        // MCQ and CQ remain separate exam types; do not mix them.
+        // MCQ and CQ selections are intentionally kept separate by question_type.
+        // The exam creator submits only the currently active type.
         selectedQuestions.clear();
         render();
-        say("questionMessage", "প্রশ্নের ধরন বদলেছে; নতুন ধরন থেকে প্রশ্ন নির্বাচন করুন।");
+        say("questionMessage", "প্রশ্নের ধরন বদলেছে। MCQ ও CQ এক পরীক্ষায় মেশানো হবে না; বর্তমান ধরনের প্রশ্ন নির্বাচন করুন।");
       });
       subjectSelect.addEventListener("change", () => {
         resetQuestions(subjectSelect.value
@@ -266,6 +267,26 @@
         selectedQuestions.clear();
         render();
         say("questionMessage", "সব সোর্স থেকে নির্বাচিত প্রশ্ন বাতিল করা হয়েছে।");
+      });
+      $("randomSelect").addEventListener("click", () => {
+        const requested = Number($("randomQuestionCount").value);
+        if (!Number.isInteger(requested) || requested < 1) {
+          return say("questionMessage", "র‍্যান্ডম প্রশ্নসংখ্যা ১ বা তার বেশি পূর্ণসংখ্যা হতে হবে।");
+        }
+        const pool = visibleQuestions().filter(q => !selectedQuestions.has(String(q.id)));
+        if (!pool.length) {
+          return say("questionMessage", "এই ফিল্টারে নতুন করে নির্বাচন করার মতো প্রশ্ন নেই।");
+        }
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        const picked = pool.slice(0, Math.min(requested, pool.length));
+        picked.forEach(q => selectedQuestions.set(String(q.id), q));
+        render();
+        say("questionMessage", picked.length === requested
+          ? `${bn(picked.length)}টি র‍্যান্ডম প্রশ্ন যোগ হয়েছে। অন্য বিষয়/সোর্স বেছে আরও প্রশ্ন যোগ করতে পারবেন।`
+          : `এই ফিল্টারে আরও ${bn(pool.length)}টি প্রশ্ন ছিল; তার সবগুলো যোগ করা হয়েছে (চাওয়া হয়েছিল ${bn(requested)}টি)।`);
       });
       $("createExam").addEventListener("click", createExam);
 
