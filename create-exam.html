@@ -120,6 +120,41 @@
       font-weight: 800;
     }
 
+    .random-selection-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0;
+      padding: 10px;
+      border: 1px solid #dbe3ee;
+      border-radius: 9px;
+      background: #f8fafc;
+    }
+
+    .random-selection-controls label {
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .random-selection-controls input {
+      width: 100px;
+      flex: 0 0 100px;
+    }
+
+    @media (max-width: 600px) {
+      .random-selection-controls {
+        align-items: stretch;
+      }
+
+      .random-selection-controls label,
+      .random-selection-controls input,
+      .random-selection-controls button {
+        width: 100%;
+        flex-basis: 100%;
+      }
+    }
+
     .hint {
       color: #596579;
       font-size: 14px;
@@ -248,6 +283,11 @@ table td{color:#243b53}
 
       <button id="selectAll" type="button">দেখানো সব প্রশ্ন নির্বাচন</button>
       <button id="clearAll" type="button">সব নির্বাচন বাতিল</button>
+      <div class="random-selection-controls">
+        <label for="randomQuestionCount">দেখানো প্রশ্ন থেকে র‍্যান্ডমভাবে আরও কতটি যোগ করবেন?</label>
+        <input id="randomQuestionCount" type="number" min="1" step="1" value="10">
+        <button id="randomSelect" type="button">র‍্যান্ডম প্রশ্ন যোগ করুন</button>
+      </div>
 
       <p class="hint">
         বিষয় ফিল্টার শুধু প্রশ্ন দেখানোর জন্য। ফিল্টার বদলালে
@@ -267,7 +307,7 @@ table td{color:#243b53}
   </main>
 
   <script src="js/supabase.js"></script>
-  <script src="js/create-exam.js?v=20261205-question-order-fix2"></script>
+  <script src="js/create-exam.js?v=20261214-global-subject-random-pick1"></script>
 <script id="site-copy-deterrent-script">(function(){function editable(t){return !!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""]'))}document.addEventListener('contextmenu',function(e){if(!editable(e.target))e.preventDefault()});document.addEventListener('selectstart',function(e){if(!editable(e.target))e.preventDefault()});document.addEventListener('copy',function(e){if(!editable(e.target))e.preventDefault()});document.addEventListener('cut',function(e){if(!editable(e.target))e.preventDefault()});document.addEventListener('keydown',function(e){if(editable(e.target))return;var k=(e.key||'').toLowerCase();if((e.ctrlKey||e.metaKey)&&['c','x','u','s','p'].includes(k)){e.preventDefault();e.stopPropagation()}if(e.key==='PrintScreen'){e.preventDefault()}} ,true)})();</script>
 <div class="central-section-return"><a href="https://fbpathshala.github.io/home.html">⌂ মূল মেনু / হোম পেইজে ফিরুন</a></div></body>
 </html>
