@@ -2666,233 +2666,151 @@ async function saveSettings() {
 
 async function loadPool() {
 
-  const examId =
-    $('mapExam')?.value;
+  const examId = $('mapExam')?.value;
 
   if (!examId) {
-
-    return msg(
-      'mapMsg',
-      'Exam নির্বাচন করুন।',
-      true
-    );
+    return msg('mapMsg', 'Exam নির্বাচন করুন।', true);
   }
-
-
-  let query =
-    db
-      .from('questions')
-      .select(
-        `
-        id,
-        question_text,
-        category,
-        folder_id,
-        set_id,
-        question_number
-        `
-      )
-      .limit(200);
-
-
-  if ($('mapFolder')?.value) {
-
-    query =
-      query.eq(
-        'folder_id',
-        Number(
-          $('mapFolder').value
-        )
-      );
-  }
-
-
-  if ($('mapSet')?.value) {
-
-    query =
-      query.eq(
-        'set_id',
-        Number(
-          $('mapSet').value
-        )
-      );
-  }
-
-
-  const {
-    data,
-    error
-  } = await query;
-
-
-  if (error) {
-
-    return msg(
-      'mapMsg',
-      error.message,
-      true
-    );
-  }
-
-
-  const existing =
-    await db
-      .from('exam_questions')
-      .select('question_id')
-      .eq(
-        'exam_id',
-        examId
-      );
-
-
-  const ids =
-    new Set(
-      (existing.data || [])
-        .map(
-          x =>
-            String(
-              x.question_id
-            )
-        )
-    );
-
 
   if (!$('pool')) return;
 
+  $('pool').innerHTML = '<p class="small">প্রশ্ন লোড হচ্ছে...</p>';
 
-  $('pool').innerHTML =
-    (data || [])
-      .map(x => {
+  // Supabase-এর প্রতিটি response-এ row limit থাকতে পারে।
+  // তাই ১০০০টি করে page নিয়ে নির্বাচিত folder/set-এর সব প্রশ্ন আনা হচ্ছে।
+  const pageSize = 1000;
+  let offset = 0;
+  let data = [];
 
-        return `
-          <label class="q">
+  while (true) {
+    let query = db
+      .from('questions')
+      .select('id, question_text, category, folder_id, set_id, question_number')
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
 
-            <input
-              type="checkbox"
-              class="poolq"
-              value="${x.id}"
-              ${
-                ids.has(
-                  String(x.id)
-                )
-                  ? 'checked'
-                  : ''
-              }
-            >
+    if ($('mapFolder')?.value) {
+      query = query.eq('folder_id', Number($('mapFolder').value));
+    }
 
-            ${esc(x.question_text)}
+    if ($('mapSet')?.value) {
+      query = query.eq('set_id', Number($('mapSet').value));
+    }
 
-            <span class="small">
-              (${esc(x.category || '')})
-            </span>
+    const { data: page, error } = await query;
 
-          </label>
-        `;
-      })
-      .join('') +
+    if (error) {
+      $('pool').innerHTML = '';
+      return msg('mapMsg', error.message, true);
+    }
 
-    `
-      <button
-        onclick="saveMapping(${examId})">
-        Exam-এ নির্বাচিত প্রশ্ন Save করুন
-      </button>
+    data = data.concat(page || []);
+
+    if (!page || page.length < pageSize) break;
+    offset += pageSize;
+  }
+
+  const { data: existing, error: existingError } = await db
+    .from('exam_questions')
+    .select('question_id')
+    .eq('exam_id', examId);
+
+  if (existingError) {
+    $('pool').innerHTML = '';
+    return msg('mapMsg', existingError.message, true);
+  }
+
+  const ids = new Set((existing || []).map(x => String(x.question_id)));
+
+  $('pool').innerHTML = (data || []).map(x => {
+    const alreadyAdded = ids.has(String(x.id));
+    return `
+      <label class="q">
+        <input
+          type="checkbox"
+          class="poolq"
+          value="${x.id}"
+          ${alreadyAdded ? 'checked disabled' : ''}
+        >
+        ${esc(x.question_text)}
+        <span class="small">(${esc(x.category || '')})</span>
+        ${alreadyAdded ? '<span class="small">— আগে থেকেই যুক্ত</span>' : ''}
+      </label>
     `;
+  }).join('') + `
+    <p class="small">মোট ${bn(data.length)}টি প্রশ্ন পাওয়া গেছে। আগে যুক্ত প্রশ্নগুলো অক্ষত থাকবে।</p>
+    <button onclick="saveMapping(${Number(examId)})">
+      নির্বাচিত নতুন প্রশ্ন Exam-এ যুক্ত করুন
+    </button>
+  `;
+
+  msg('mapMsg', '');
 }
 
 
 async function saveMapping(examId) {
 
-  const ids =
-    [
-      ...document
-        .querySelectorAll(
-          '.poolq:checked'
-        )
-    ]
-      .map(
-        x =>
-          Number(x.value)
-      );
+  const selectedIds = [...document.querySelectorAll('.poolq:checked:not(:disabled)')]
+    .map(x => Number(x.value));
 
-
-  const old =
-    await db
-      .from('exam_questions')
-      .delete()
-      .eq(
-        'exam_id',
-        examId
-      );
-
-
-  if (old.error) {
-
-    return msg(
-      'mapMsg',
-      old.error.message,
-      true
-    );
+  if (!selectedIds.length) {
+    return msg('mapMsg', 'নতুন প্রশ্ন নির্বাচন করুন।', true);
   }
 
+  const { data: existing, error: existingError } = await db
+    .from('exam_questions')
+    .select('question_id, question_order')
+    .eq('exam_id', examId);
 
-  if (ids.length) {
-
-    const {
-      error
-    } = await db
-      .from('exam_questions')
-      .insert(
-        ids.map(
-          (id, index) => ({
-            exam_id: examId,
-            question_id: id,
-            question_order:
-              index + 1
-          })
-        )
-      );
-
-
-    if (error) {
-
-      return msg(
-        'mapMsg',
-        error.message,
-        true
-      );
-    }
+  if (existingError) {
+    return msg('mapMsg', existingError.message, true);
   }
 
+  const existingIds = new Set((existing || []).map(x => String(x.question_id)));
+  const newIds = [...new Set(selectedIds)].filter(id => !existingIds.has(String(id)));
 
-  await db
-    .from('exams')
-    .update({
-      total_questions:
-        ids.length
-    })
-    .eq(
-      'id',
-      examId
-    );
+  if (!newIds.length) {
+    return msg('mapMsg', 'নতুন কোনো প্রশ্ন নির্বাচন করা হয়নি।', true);
+  }
 
-
-  await db
-    .from('exam_settings')
-    .update({
-      total_questions:
-        ids.length
-    })
-    .eq(
-      'exam_id',
-      examId
-    );
-
-
-  msg(
-    'mapMsg',
-    `✅ ${bn(ids.length)}টি প্রশ্ন Exam-এ যুক্ত হয়েছে।`
+  const maxOrder = (existing || []).reduce(
+    (max, row) => Math.max(max, Number(row.question_order) || 0),
+    0
   );
 
+  const { error } = await db
+    .from('exam_questions')
+    .insert(newIds.map((id, index) => ({
+      exam_id: examId,
+      question_id: id,
+      question_order: maxOrder + index + 1
+    })));
+
+  if (error) {
+    return msg('mapMsg', error.message, true);
+  }
+
+  const totalQuestions = (existing || []).length + newIds.length;
+
+  const { error: examError } = await db
+    .from('exams')
+    .update({ total_questions: totalQuestions })
+    .eq('id', examId);
+
+  if (examError) {
+    return msg('mapMsg', examError.message, true);
+  }
+
+  const { error: settingsError } = await db
+    .from('exam_settings')
+    .update({ total_questions: totalQuestions })
+    .eq('exam_id', examId);
+
+  if (settingsError) {
+    return msg('mapMsg', settingsError.message, true);
+  }
+
+  msg('mapMsg', `✅ ${bn(newIds.length)}টি নতুন প্রশ্ন যুক্ত হয়েছে। মোট প্রশ্ন ${bn(totalQuestions)}টি।`);
   await loadExams();
 }
 
