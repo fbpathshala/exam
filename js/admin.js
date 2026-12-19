@@ -219,7 +219,8 @@ async function loadSubjects() {
       subjects.map(x =>
         `<option value="${x.id}">${esc(x.name)}</option>`
       ).join('');
-  }}
+  }
+}
 
 
 /* =========================
@@ -2224,8 +2225,11 @@ async function loadExams() {
 
 
   if ($('mapExam')) {
-    $('mapExam').innerHTML =
-      options;
+    const selectedExamId = $('mapExam').value;
+    $('mapExam').innerHTML = options;
+    if (selectedExamId && exams.some(x => String(x.id) === String(selectedExamId))) {
+      $('mapExam').value = selectedExamId;
+    }
   }
 
 
