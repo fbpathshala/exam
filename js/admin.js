@@ -10,6 +10,10 @@ let sets = [];
 let subjects = [];
 let exams = [];
 let importData = [];
+let mapCategories = [];
+let mapFolders = [];
+let mapVisibleQuestions = [];
+const mapSelectedQuestions = new Map();
 
 const $ = id => document.getElementById(id);
 
@@ -132,6 +136,7 @@ async function init() {
   }
 
   await loadSubjects();
+  await loadMapCategories();
   await loadBank();
   await loadExams();
 
@@ -157,7 +162,7 @@ async function loadSubjects() {
     Subject বা FilterSubject না থাকলেও পুরো script
     যেন বন্ধ হয়ে না যায়।
   */
-  if (!subject && !filterSubject) {
+  if (!subject && !filterSubject && !$('mapSubject')) {
     return;
   }
 
@@ -2675,161 +2680,243 @@ async function saveSettings() {
    QUESTION MAPPING
 ========================= */
 
+async function loadMapCategories() {
+  if (!$('mapCategory')) return;
+  const { data, error } = await db.from('question_bank_categories')
+    .select('id,name').order('name');
+  if (error) return msg('mapMsg', 'ক্যাটাগরি লোড হয়নি: ' + error.message, true);
+  mapCategories = data || [];
+  $('mapCategory').innerHTML = '<option value="">সব ক্যাটাগরি</option>' +
+    mapCategories.map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join('');
+
+  const { data: folderRows, error: folderError } = await db.from('question_bank_folders')
+    .select('id,folder_name,category_id,sub_category').order('folder_name');
+  if (folderError) return msg('mapMsg', 'সাব-ক্যাটাগরি লোড হয়নি: ' + folderError.message, true);
+  mapFolders = folderRows || [];
+  await loadMapFolders();
+}
+
 async function loadMapFolders() {
   if (!$('mapFolder')) return;
-
-  const category = $('mapCategory')?.value || '';
-  let query = db.from('question_bank_folders')
-    .select('id,folder_name')
-    .order('id');
-
-  if (category) query = query.eq('sub_category', category);
-
-  const { data, error } = await query;
-  if (error) return msg('mapMsg', error.message, true);
-
-  $('mapFolder').innerHTML =
-    '<option value="">সব Folder</option>' +
-    (data || []).map(x =>
-      `<option value="${x.id}">${esc(x.folder_name)}</option>`
-    ).join('');
-
-  $('mapSet').innerHTML = '<option value="">সব Set</option>';
-}
-
-
-async function resetMapFilters() {
-  if ($('mapCategory')) $('mapCategory').value = '';
-  if ($('mapSubject')) $('mapSubject').value = '';
-  if ($('mapSearch')) $('mapSearch').value = '';
-  await loadMapFolders();
-  if ($('mapFolder')) $('mapFolder').value = '';
-  if ($('mapSet')) $('mapSet').value = '';
-  await loadPool();
-}
-
-
-function updateMapSelectionCount() {
-  const count = document.querySelectorAll('.poolq:checked:not(:disabled)').length;
-  if ($('mapSelectionCount')) {
-    $('mapSelectionCount').textContent =
-      'নতুন নির্বাচিত প্রশ্ন: ' + bn(count) + 'টি';
+  const categoryId = $('mapCategory')?.value || '';
+  const category = mapCategories.find(x => String(x.id) === String(categoryId));
+  const rows = category ? mapFolders.filter(folder =>
+    String(folder.category_id ?? '') === String(categoryId) ||
+    String(folder.sub_category ?? '').trim() === String(category.name ?? '').trim()
+  ) : mapFolders;
+  $('mapFolder').innerHTML = '<option value="">সব সাব-ক্যাটাগরি</option>' +
+    rows.map(x => '<option value="' + esc(x.id) + '">' + esc(x.folder_name) + '</option>').join('');
+  $('mapFolder').disabled = false;
+  if ($('mapSet')) {
+    $('mapSet').innerHTML = '<option value="">ফোল্ডারের সব প্রশ্ন</option>';
+    $('mapSet').disabled = true;
   }
 }
 
+async function loadMapSets() {
+  if (!$('mapSet')) return;
+  const folderId = $('mapFolder')?.value || '';
+  if (!folderId) {
+    $('mapSet').innerHTML = '<option value="">ফোল্ডারের সব প্রশ্ন</option>';
+    $('mapSet').disabled = true;
+    return;
+  }
+  const { data, error } = await db.from('question_bank_sets')
+    .select('id,set_name').eq('folder_id', Number(folderId)).order('set_name');
+  if (error) return msg('mapMsg', 'Set লোড হয়নি: ' + error.message, true);
+  $('mapSet').innerHTML = '<option value="">ফোল্ডারের সব প্রশ্ন</option>' +
+    (data || []).map(x => '<option value="' + esc(x.id) + '">' + esc(x.set_name) + '</option>').join('');
+  $('mapSet').disabled = false;
+}
+
+function resetMapFilters() {
+  if ($('mapCategory')) $('mapCategory').value = '';
+  if ($('mapSubject')) $('mapSubject').value = '';
+  if ($('mapQuestionType')) $('mapQuestionType').value = 'mcq';
+  if ($('mapSearch')) $('mapSearch').value = '';
+  if ($('mapFolder')) $('mapFolder').value = '';
+  if ($('mapSet')) $('mapSet').value = '';
+  mapSelectedQuestions.clear();
+  loadMapFolders().then(loadPool);
+}
+
+function updateMapSelectionCount() {
+  if ($('mapSelectionCount')) $('mapSelectionCount').textContent =
+    'নতুন নির্বাচিত প্রশ্ন: ' + bn(mapSelectedQuestions.size) + 'টি';
+}
+
+function mapQuestionText(q) {
+  return q.question_text ?? q.question ?? q.text ?? 'প্রশ্ন';
+}
+
+function mapQuestionOptions(q) {
+  const fields = [
+    ['ক', q.option_a ?? q.option_1 ?? q.option1],
+    ['খ', q.option_b ?? q.option_2 ?? q.option2],
+    ['গ', q.option_c ?? q.option_3 ?? q.option3],
+    ['ঘ', q.option_d ?? q.option_4 ?? q.option4]
+  ];
+  const columns = fields.filter(([, value]) =>
+    value !== null && value !== undefined && String(value).trim() !== ''
+  );
+  if (columns.length) return columns;
+  if (Array.isArray(q.options)) return q.options.map((option, index) => [
+    ['ক', 'খ', 'গ', 'ঘ'][index] || String(index + 1),
+    typeof option === 'string' ? option : (option?.text ?? option?.value ?? '')
+  ]).filter(([, value]) => String(value).trim() !== '');
+  return [];
+}
+
+function renderMapPool(existingIds) {
+  const correctMap = { A: 'ক', B: 'খ', C: 'গ', D: 'ঘ' };
+  const visible = mapVisibleQuestions;
+  $('pool').innerHTML = visible.map((q, index) => {
+    const id = String(q.id);
+    const alreadyAdded = existingIds.has(id);
+    const selected = mapSelectedQuestions.has(id);
+    const type = String(q.question_type || 'mcq').trim().toLowerCase();
+    const options = mapQuestionOptions(q);
+    const subjectName = subjects.find(s => String(s.id) === String(q.subject_id))?.name || '';
+    const correct = String(q.correct_answer || '').toUpperCase();
+    const number = q.question_number == null || q.question_number === '' ? index + 1 : q.question_number;
+    const optionHtml = type !== 'cq' && options.length
+      ? '<div style="margin:8px 0 0 28px;display:grid;gap:5px">' +
+        options.map(([letter, value]) => '<div>' + letter + '. ' + esc(value) + '</div>').join('') + '</div>'
+      : '';
+    const details = esc(q.category || '') +
+      (subjectName ? ' · ' + esc(subjectName) : '') +
+      (q.correct_answer ? ' · সঠিক উত্তর: ' + esc(correctMap[correct] || q.correct_answer) : '') +
+      (q.explanation ? ' · ব্যাখ্যা: ' + esc(q.explanation) : '') +
+      (type === 'cq' ? ' · লিখিত CQ' : '');
+    return '<div class="q" style="margin:10px 0;padding:12px;border:1px solid #e5e7eb;border-radius:10px">' +
+      '<label style="display:flex;gap:8px;align-items:flex-start">' +
+      '<input type="checkbox" class="poolq" value="' + esc(id) + '"' +
+      (alreadyAdded ? ' checked disabled' : selected ? ' checked' : '') +
+      ' style="width:auto;flex:0 0 auto">' +
+      '<strong>' + bn(number) + '। ' + esc(mapQuestionText(q)) + '</strong></label>' +
+      optionHtml +
+      '<div class="small" style="margin:7px 0 0 28px">' + details + '</div>' +
+      (alreadyAdded ? '<div class="small" style="margin-left:28px">✓ এই প্রশ্নটি আগে থেকেই পরীক্ষায় যুক্ত আছে</div>' : '') +
+      '</div>';
+  }).join('') || '<p>এই ফিল্টারে কোনো প্রশ্ন পাওয়া যায়নি।</p>';
+
+  document.querySelectorAll('.poolq:not(:disabled)').forEach(input => {
+    input.addEventListener('change', () => {
+      const id = String(input.value);
+      const question = visible.find(q => String(q.id) === id);
+      if (input.checked && question) mapSelectedQuestions.set(id, question);
+      else mapSelectedQuestions.delete(id);
+      updateMapSelectionCount();
+    });
+  });
+  updateMapSelectionCount();
+  if ($('mapQuestionCount')) $('mapQuestionCount').textContent =
+    'এই ফিল্টারে ' + bn(visible.length) + 'টি প্রশ্ন দেখানো হচ্ছে।';
+}
 
 async function loadPool() {
   const examId = $('mapExam')?.value;
   if (!examId) return msg('mapMsg', 'Exam নির্বাচন করুন।', true);
   if (!$('pool')) return;
-
   $('pool').innerHTML = '<p class="small">প্রশ্ন লোড হচ্ছে...</p>';
   msg('mapMsg', '');
-
-  const pageSize = 1000;
-  let offset = 0;
-  let data = [];
-
-  while (true) {
-    let query = db.from('questions')
-      .select('id,question_text,option_a,option_b,option_c,option_d,correct_answer,explanation,category,question_number,folder_id,set_id,subject_id,subjects(name)')
-      .order('id', { ascending: false })
-      .range(offset, offset + pageSize - 1);
-
-    const category = $('mapCategory')?.value || '';
+  try {
+    const categoryId = $('mapCategory')?.value || '';
+    const category = mapCategories.find(x => String(x.id) === String(categoryId));
     const folderId = $('mapFolder')?.value || '';
     const setId = $('mapSet')?.value || '';
     const subjectId = $('mapSubject')?.value || '';
+    const questionType = $('mapQuestionType')?.value || 'mcq';
     const term = $('mapSearch')?.value.trim() || '';
 
-    if (category) query = query.eq('category', category);
-    if (folderId) query = query.eq('folder_id', Number(folderId));
-    if (setId) query = query.eq('set_id', Number(setId));
+    let query = db.from('questions').select('*')
+      .order('question_number', { ascending: true, nullsFirst: false })
+      .order('id', { ascending: true });
+
+    // Same source logic as create-exam.js: subject mode searches the whole bank.
     if (subjectId) query = query.eq('subject_id', Number(subjectId));
+    else if (setId) query = query.eq('set_id', Number(setId));
+    else if (folderId) query = query.eq('folder_id', Number(folderId));
+    else if (category) {
+      const folderIds = mapFolders.filter(folder =>
+        String(folder.category_id ?? '') === String(categoryId) ||
+        String(folder.sub_category ?? '').trim() === String(category.name ?? '').trim()
+      ).map(folder => Number(folder.id));
+      if (folderIds.length) query = query.in('folder_id', folderIds);
+      else query = query.eq('category', category.name);
+    }
     if (term) query = query.ilike('question_text', '%' + term + '%');
 
-    const { data: page, error } = await query;
-    if (error) {
-      $('pool').innerHTML = '';
-      return msg('mapMsg', 'প্রশ্ন লোড হয়নি: ' + error.message, true);
+    const pageSize = 1000;
+    let offset = 0;
+    let rows = [];
+    while (true) {
+      const { data: page, error } = await query.range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      rows = rows.concat(page || []);
+      if (!page || page.length < pageSize) break;
+      offset += pageSize;
     }
 
-    data = data.concat(page || []);
-    if (!page || page.length < pageSize) break;
-    offset += pageSize;
-  }
+    const normalizedType = questionType === 'cq' ? 'cq' : 'mcq';
+    mapVisibleQuestions = rows.filter(q =>
+      String(q.question_type || 'mcq').trim().toLowerCase() === normalizedType
+    );
 
-  const { data: existing, error: existingError } = await db
-    .from('exam_questions')
-    .select('question_id')
-    .eq('exam_id', examId);
-
-  if (existingError) {
+    const { data: existing, error: existingError } = await db.from('exam_questions')
+      .select('question_id').eq('exam_id', examId);
+    if (existingError) throw existingError;
+    const existingIds = new Set((existing || []).map(x => String(x.question_id)));
+    for (const id of mapSelectedQuestions.keys()) {
+      if (existingIds.has(id)) mapSelectedQuestions.delete(id);
+    }
+    renderMapPool(existingIds);
+    msg('mapMsg', 'মোট ' + bn(mapVisibleQuestions.length) + 'টি প্রশ্ন লোড হয়েছে।');
+  } catch (error) {
     $('pool').innerHTML = '';
-    return msg('mapMsg', existingError.message, true);
+    msg('mapMsg', 'প্রশ্ন লোড হয়নি: ' + error.message, true);
   }
-
-  const existingIds = new Set((existing || []).map(x => String(x.question_id)));
-  const correctMap = { A: 'ক', B: 'খ', C: 'গ', D: 'ঘ' };
-
-  $('pool').innerHTML = (data || []).map((x, index) => {
-    const alreadyAdded = existingIds.has(String(x.id));
-    const correct = String(x.correct_answer || '').toUpperCase();
-    return `
-      <div class="q" style="margin:10px 0">
-        <label style="display:flex;gap:8px;align-items:flex-start">
-          <input type="checkbox" class="poolq" value="${x.id}"
-            ${alreadyAdded ? 'checked disabled' : ''}
-            style="width:auto;flex:0 0 auto"
-          >
-          <strong>
-            ${x.question_number ? bn(x.question_number) + '. ' : bn(index + 1) + '. '}
-            ${esc(x.question_text)}
-          </strong>
-        </label>
-        <div style="margin:8px 0 0 28px">
-          <div>ক. ${esc(x.option_a)}</div>
-          <div>খ. ${esc(x.option_b)}</div>
-          <div>গ. ${esc(x.option_c)}</div>
-          <div>ঘ. ${esc(x.option_d)}</div>
-        </div>
-        <div class="small" style="margin:6px 0 0 28px">
-          ${esc(x.category || '')}
-          · ${esc(x.subjects?.name || '')}
-          · সঠিক উত্তর: ${esc(correctMap[correct] || x.correct_answer || 'উল্লেখ নেই')}
-          ${x.explanation ? ' · ব্যাখ্যা: ' + esc(x.explanation) : ''}
-        </div>
-        ${alreadyAdded ? '<div class="small" style="margin-left:28px">✓ এই প্রশ্নটি আগে থেকেই পরীক্ষায় যুক্ত আছে</div>' : ''}
-      </div>
-    `;
-  }).join('') || '<p>এই ফিল্টারে কোনো প্রশ্ন পাওয়া যায়নি।</p>';
-
-  $('pool').insertAdjacentHTML('beforeend', data.length ? `
-    <p class="small">মোট ${bn(data.length)}টি প্রশ্ন পাওয়া গেছে। আগে যুক্ত প্রশ্নগুলো অক্ষত থাকবে।</p>
-    <button type="button" onclick="saveMapping(${Number(examId)})">নির্বাচিত নতুন প্রশ্ন পরীক্ষায় যুক্ত করুন</button>
-  ` : '');
-
-  document.querySelectorAll('.poolq').forEach(input =>
-    input.addEventListener('change', updateMapSelectionCount)
-  );
-  updateMapSelectionCount();
-  msg('mapMsg', 'মোট ' + bn(data.length) + 'টি প্রশ্ন লোড হয়েছে।');
 }
 
+function selectAllMapVisible() {
+  mapVisibleQuestions.forEach(question => {
+    const id = String(question.id);
+    const checkbox = document.querySelector('.poolq[value="' + id + '"]');
+    if (checkbox && !checkbox.disabled) mapSelectedQuestions.set(id, question);
+  });
+  updateMapSelectionCount();
+  renderMapPool(new Set());
+}
+
+function clearMapSelection() {
+  mapSelectedQuestions.clear();
+  loadPool();
+}
+
+function randomSelectMapVisible() {
+  const requested = Number($('mapRandomCount')?.value);
+  if (!Number.isInteger(requested) || requested < 1) {
+    return msg('mapMsg', 'র‍্যান্ডম প্রশ্নসংখ্যা ১ বা তার বেশি পূর্ণসংখ্যা হতে হবে।', true);
+  }
+  const pool = mapVisibleQuestions.filter(q => !mapSelectedQuestions.has(String(q.id)));
+  if (!pool.length) return msg('mapMsg', 'এই ফিল্টারে নতুন করে নির্বাচন করার মতো প্রশ্ন নেই।', true);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  pool.slice(0, Math.min(requested, pool.length)).forEach(q =>
+    mapSelectedQuestions.set(String(q.id), q)
+  );
+  const existingIds = new Set([...document.querySelectorAll('.poolq:disabled')].map(x => String(x.value)));
+  renderMapPool(existingIds);
+}
 
 async function saveMapping(examId) {
-  const selectedIds = [...document.querySelectorAll('.poolq:checked:not(:disabled)')]
-    .map(x => Number(x.value));
+  const selectedIds = [...mapSelectedQuestions.keys()].map(Number);
+  if (!selectedIds.length) return msg('mapMsg', 'নতুন প্রশ্ন নির্বাচন করুন।', true);
 
-  if (!selectedIds.length) {
-    return msg('mapMsg', 'নতুন প্রশ্ন নির্বাচন করুন।', true);
-  }
-
-  const { data: existing, error: existingError } = await db
-    .from('exam_questions')
-    .select('question_id,question_order')
-    .eq('exam_id', examId);
-
+  const { data: existing, error: existingError } = await db.from('exam_questions')
+    .select('question_id,question_order').eq('exam_id', examId);
   if (existingError) return msg('mapMsg', existingError.message, true);
 
   const existingIds = new Set((existing || []).map(x => String(x.question_id)));
@@ -2839,31 +2926,26 @@ async function saveMapping(examId) {
   const maxOrder = (existing || []).reduce(
     (max, row) => Math.max(max, Number(row.question_order) || 0), 0
   );
-
-  const { error } = await db.from('exam_questions').insert(
-    newIds.map((id, index) => ({
-      exam_id: examId,
-      question_id: id,
-      question_order: maxOrder + index + 1
-    }))
-  );
+  const { error } = await db.from('exam_questions').insert(newIds.map((id, index) => ({
+    exam_id: examId,
+    question_id: id,
+    question_order: maxOrder + index + 1
+  })));
   if (error) return msg('mapMsg', error.message, true);
 
   const totalQuestions = (existing || []).length + newIds.length;
-
   const { error: examError } = await db.from('exams')
     .update({ total_questions: totalQuestions }).eq('id', examId);
   if (examError) return msg('mapMsg', examError.message, true);
-
   const { error: settingsError } = await db.from('exam_settings')
     .update({ total_questions: totalQuestions }).eq('exam_id', examId);
   if (settingsError) return msg('mapMsg', settingsError.message, true);
 
-  msg('mapMsg', `✅ ${bn(newIds.length)}টি নতুন প্রশ্ন যুক্ত হয়েছে। মোট প্রশ্ন ${bn(totalQuestions)}টি।`);
+  mapSelectedQuestions.clear();
+  msg('mapMsg', '✅ ' + bn(newIds.length) + 'টি নতুন প্রশ্ন যুক্ত হয়েছে। মোট প্রশ্ন ' + bn(totalQuestions) + 'টি।');
   await loadExams();
   await loadPool();
 }
-
 
 /* =========================
    EVENT BINDINGS
@@ -2908,6 +2990,8 @@ document.addEventListener(
 
 if ($('mapCategory')) {
       $('mapCategory').addEventListener('change', async () => {
+        if ($('mapFolder')) $('mapFolder').value = '';
+        if ($('mapSet')) $('mapSet').value = '';
         await loadMapFolders();
         await loadPool();
       });
@@ -2915,6 +2999,7 @@ if ($('mapCategory')) {
 
     if ($('mapFolder')) {
       $('mapFolder').addEventListener('change', async () => {
+        if ($('mapSet')) $('mapSet').value = '';
         await loadMapSets();
         await loadPool();
       });
@@ -2922,11 +3007,15 @@ if ($('mapCategory')) {
 
     if ($('mapSet')) $('mapSet').addEventListener('change', loadPool);
     if ($('mapSubject')) $('mapSubject').addEventListener('change', loadPool);
+    if ($('mapQuestionType')) $('mapQuestionType').addEventListener('change', loadPool);
     if ($('mapSearch')) {
       $('mapSearch').addEventListener('keydown', event => {
         if (event.key === 'Enter') loadPool();
       });
     }
+    if ($('mapSelectAll')) $('mapSelectAll').addEventListener('click', selectAllMapVisible);
+    if ($('mapClearAll')) $('mapClearAll').addEventListener('click', clearMapSelection);
+    if ($('mapRandomSelect')) $('mapRandomSelect').addEventListener('click', randomSelectMapVisible);
 
 
     /*
