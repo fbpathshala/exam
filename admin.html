@@ -553,22 +553,28 @@ table td{color:#243b53}
     <label>যে পরীক্ষায় প্রশ্ন যোগ করবেন</label>
     <select id="mapExam"></select>
 
-    <label>ক্যাটাগরি</label>
-    <select id="mapCategory">
-      <option value="">সব ক্যাটাগরি</option>
-      <option value="নিয়োগ পরীক্ষা">নিয়োগ পরীক্ষা</option>
-      <option value="যাচাই পরীক্ষা">যাচাই পরীক্ষা</option>
-      <option value="সাম্প্রতিক প্রশ্ন">সাম্প্রতিক প্রশ্ন</option>
-    </select>
-
     <div class="grid">
-      <select id="mapFolder"><option value="">সব Folder</option></select>
-      <select id="mapSet"><option value="">সব Set</option></select>
-    </div>
-
-    <div class="grid">
-      <select id="mapSubject"><option value="">সব বিষয়</option></select>
-      <input id="mapSearch" type="search" placeholder="প্রশ্নের লেখা দিয়ে খুঁজুন">
+      <label>১. ক্যাটাগরি
+        <select id="mapCategory"><option value="">ক্যাটাগরি লোড হচ্ছে...</option></select>
+      </label>
+      <label>২. সাব-ক্যাটাগরি / ফোল্ডার
+        <select id="mapFolder"><option value="">সব সাব-ক্যাটাগরি</option></select>
+      </label>
+      <label>৩. সেট
+        <select id="mapSet"><option value="">ফোল্ডারের সব প্রশ্ন</option></select>
+      </label>
+      <label>৪. প্রশ্নের ধরন
+        <select id="mapQuestionType">
+          <option value="mcq" selected>শুধু MCQ প্রশ্ন</option>
+          <option value="cq">শুধু লিখিত CQ প্রশ্ন</option>
+        </select>
+      </label>
+      <label>বিষয় অনুযায়ী ফিল্টার
+        <select id="mapSubject"><option value="">সব বিষয় (সোর্স অনুযায়ী)</option></select>
+      </label>
+      <label>প্রশ্ন খুঁজুন
+        <input id="mapSearch" type="search" placeholder="প্রশ্নের লেখা দিয়ে খুঁজুন">
+      </label>
     </div>
 
     <div class="bank-actions">
@@ -576,7 +582,19 @@ table td{color:#243b53}
       <button type="button" class="secondary" onclick="resetMapFilters()">ফিল্টার রিসেট</button>
     </div>
     <p id="mapSelectionCount" class="small">নতুন নির্বাচিত প্রশ্ন: ০টি</p>
+    <p id="mapQuestionCount" class="small">প্রথমে ক্যাটাগরি, সাব-ক্যাটাগরি ও সেট নির্বাচন করুন।</p>
+    <div class="bank-actions">
+      <button type="button" id="mapSelectAll">দেখানো সব প্রশ্ন নির্বাচন</button>
+      <button type="button" class="secondary" id="mapClearAll">সব নির্বাচন বাতিল</button>
+    </div>
+    <div class="grid">
+      <label>দেখানো প্রশ্ন থেকে র‍্যান্ডমভাবে কতটি যোগ করবেন?
+        <input id="mapRandomCount" type="number" min="1" step="1" value="10">
+      </label>
+      <button type="button" id="mapRandomSelect">র‍্যান্ডম প্রশ্ন নির্বাচন</button>
+    </div>
     <div id="pool"></div>
+    <button type="button" id="mapSaveQuestions">নির্বাচিত নতুন প্রশ্ন পরীক্ষায় যুক্ত করুন</button>
     <p id="mapMsg" class="msg"></p>
   </div>
 
