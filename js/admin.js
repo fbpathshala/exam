@@ -13,6 +13,7 @@ let importData = [];
 let mapCategories = [];
 let mapFolders = [];
 let mapVisibleQuestions = [];
+let mapExistingQuestionIds = new Set();
 const mapSelectedQuestions = new Map();
 
 const $ = id => document.getElementById(id);
@@ -2768,6 +2769,7 @@ function mapQuestionOptions(q) {
 }
 
 function renderMapPool(existingIds) {
+  mapExistingQuestionIds = existingIds;
   const correctMap = { A: 'ক', B: 'খ', C: 'গ', D: 'ঘ' };
   const visible = mapVisibleQuestions;
   $('pool').innerHTML = visible.map((q, index) => {
@@ -2829,29 +2831,32 @@ async function loadPool() {
     const questionType = $('mapQuestionType')?.value || 'mcq';
     const term = $('mapSearch')?.value.trim() || '';
 
-    let query = db.from('questions').select('*')
-      .order('question_number', { ascending: true, nullsFirst: false })
-      .order('id', { ascending: true });
+    const folderIds = category ? mapFolders.filter(folder =>
+      String(folder.category_id ?? '') === String(categoryId) ||
+      String(folder.sub_category ?? '').trim() === String(category.name ?? '').trim()
+    ).map(folder => Number(folder.id)) : [];
 
-    // Same source logic as create-exam.js: subject mode searches the whole bank.
-    if (subjectId) query = query.eq('subject_id', Number(subjectId));
-    else if (setId) query = query.eq('set_id', Number(setId));
-    else if (folderId) query = query.eq('folder_id', Number(folderId));
-    else if (category) {
-      const folderIds = mapFolders.filter(folder =>
-        String(folder.category_id ?? '') === String(categoryId) ||
-        String(folder.sub_category ?? '').trim() === String(category.name ?? '').trim()
-      ).map(folder => Number(folder.id));
-      if (folderIds.length) query = query.in('folder_id', folderIds);
-      else query = query.eq('category', category.name);
-    }
-    if (term) query = query.ilike('question_text', '%' + term + '%');
+    const buildQuery = () => {
+      let query = db.from('questions').select('*')
+        .order('question_number', { ascending: true, nullsFirst: false })
+        .order('id', { ascending: true });
+      // Same source logic as create-exam.js: subject mode searches the whole bank.
+      if (subjectId) query = query.eq('subject_id', Number(subjectId));
+      else if (setId) query = query.eq('set_id', Number(setId));
+      else if (folderId) query = query.eq('folder_id', Number(folderId));
+      else if (category) {
+        if (folderIds.length) query = query.in('folder_id', folderIds);
+        else query = query.eq('category', category.name);
+      }
+      if (term) query = query.ilike('question_text', '%' + term + '%');
+      return query;
+    };
 
     const pageSize = 1000;
     let offset = 0;
     let rows = [];
     while (true) {
-      const { data: page, error } = await query.range(offset, offset + pageSize - 1);
+      const { data: page, error } = await buildQuery().range(offset, offset + pageSize - 1);
       if (error) throw error;
       rows = rows.concat(page || []);
       if (!page || page.length < pageSize) break;
@@ -2885,7 +2890,7 @@ function selectAllMapVisible() {
     if (checkbox && !checkbox.disabled) mapSelectedQuestions.set(id, question);
   });
   updateMapSelectionCount();
-  renderMapPool(new Set());
+  renderMapPool(mapExistingQuestionIds);
 }
 
 function clearMapSelection() {
@@ -3013,6 +3018,15 @@ if ($('mapCategory')) {
         if (event.key === 'Enter') loadPool();
       });
     }
+    if ($('mapExam')) $('mapExam').addEventListener('change', () => {
+      mapSelectedQuestions.clear();
+      updateMapSelectionCount();
+      loadPool();
+    });
+    if ($('mapSaveQuestions')) $('mapSaveQuestions').addEventListener('click', () => {
+      const examId = $('mapExam')?.value;
+      if (examId) saveMapping(Number(examId));
+    });
     if ($('mapSelectAll')) $('mapSelectAll').addEventListener('click', selectAllMapVisible);
     if ($('mapClearAll')) $('mapClearAll').addEventListener('click', clearMapSelection);
     if ($('mapRandomSelect')) $('mapRandomSelect').addEventListener('click', randomSelectMapVisible);
