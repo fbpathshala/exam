@@ -548,16 +548,34 @@ table td{color:#243b53}
   </div>
 
   <div class="card" id="examMappingCard">
-    <h2>Question Bank থেকে পরীক্ষায় প্রশ্ন যুক্ত করুন</h2>
+    <h2>Question Bank থেকে বিদ্যমান পরীক্ষায় প্রশ্ন যুক্ত করুন</h2>
 
+    <label>যে পরীক্ষায় প্রশ্ন যোগ করবেন</label>
     <select id="mapExam"></select>
 
+    <label>ক্যাটাগরি</label>
+    <select id="mapCategory">
+      <option value="">সব ক্যাটাগরি</option>
+      <option value="নিয়োগ পরীক্ষা">নিয়োগ পরীক্ষা</option>
+      <option value="যাচাই পরীক্ষা">যাচাই পরীক্ষা</option>
+      <option value="সাম্প্রতিক প্রশ্ন">সাম্প্রতিক প্রশ্ন</option>
+    </select>
+
     <div class="grid">
-      <select id="mapFolder"></select>
-      <select id="mapSet"></select>
+      <select id="mapFolder"><option value="">সব Folder</option></select>
+      <select id="mapSet"><option value="">সব Set</option></select>
     </div>
 
-    <button onclick="loadPool()">প্রশ্ন দেখুন</button>
+    <div class="grid">
+      <select id="mapSubject"><option value="">সব বিষয়</option></select>
+      <input id="mapSearch" type="search" placeholder="প্রশ্নের লেখা দিয়ে খুঁজুন">
+    </div>
+
+    <div class="bank-actions">
+      <button type="button" onclick="loadPool()">প্রশ্ন দেখুন</button>
+      <button type="button" class="secondary" onclick="resetMapFilters()">ফিল্টার রিসেট</button>
+    </div>
+    <p id="mapSelectionCount" class="small">নতুন নির্বাচিত প্রশ্ন: ০টি</p>
     <div id="pool"></div>
     <p id="mapMsg" class="msg"></p>
   </div>
