@@ -1,4 +1,4 @@
-let CATS=['নিয়োগ পরীক্ষা','যাচাই পরীক্ষা','সাম্প্রতিক প্রশ্ন'];const $=id=>document.getElementById(id),bn=n=>String(n??'').replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]),esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));const dbx=()=>window.db;const SUBJECTS=['বাংলা সাহিত্য','বাংলা ভাষা','ইংরেজি সাহিত্য','ইংরেজি ভাষা','গণিত','বাংলাদেশ','আন্তর্জাতিক','দৈনন্দিন বিজ্ঞান','কম্পিউটার ও তথ্য প্রযুক্তি','ভূগোল ও দুর্যোগ ব্যবস্থাপনা','মানসিক দক্ষতা','সুশাসন ও নৈতিকতা'];function cleanRichHTML(html){const t=document.createElement('template');t.innerHTML=html;const allowed=new Set(['B','STRONG','I','EM','U','BR','P','DIV','SPAN','SUB','SUP']);function walk(n){for(const x of [...n.childNodes]){if(x.nodeType===1){if(!allowed.has(x.tagName)){x.replaceWith(document.createTextNode(x.textContent||''));continue;}[...x.attributes].forEach(a=>{if(x.tagName==='SPAN'&&a.name==='class'&&a.value==='math-inline')return;x.removeAttribute(a.name)});walk(x)}else if(x.nodeType!==3)x.remove()}}walk(t.content);return t.innerHTML}function formatQuestionText(v){let s=esc(v).replace(/&lt;(\/?)((?:b|strong|i|em|u|sub|sup|p|div|br))&gt;/gi,'<$1$2>').replace(/&lt;span class=&quot;math-inline&quot;&gt;/gi,'<span class="math-inline">').replace(/&lt;\/span&gt;/gi,'</span>');return cleanRichHTML(s)}let richSavedRange=null;
+const DEFAULT_CATS=['অধ্যায়ভিত্তিক প্রশ্নোত্তর','নিয়োগ পরীক্ষা','যাচাই পরীক্ষা','সাম্প্রতিক প্রশ্ন'];let CATS=[...DEFAULT_CATS];const $=id=>document.getElementById(id),bn=n=>String(n??'').replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]),esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));const dbx=()=>window.db;const SUBJECTS=['বাংলা সাহিত্য','বাংলা ভাষা','ইংরেজি সাহিত্য','ইংরেজি ভাষা','গণিত','বাংলাদেশ','আন্তর্জাতিক','দৈনন্দিন বিজ্ঞান','কম্পিউটার ও তথ্য প্রযুক্তি','ভূগোল ও দুর্যোগ ব্যবস্থাপনা','মানসিক দক্ষতা','সুশাসন ও নৈতিকতা'];function cleanRichHTML(html){const t=document.createElement('template');t.innerHTML=html;const allowed=new Set(['B','STRONG','I','EM','U','BR','P','DIV','SPAN','SUB','SUP']);function walk(n){for(const x of [...n.childNodes]){if(x.nodeType===1){if(!allowed.has(x.tagName)){x.replaceWith(document.createTextNode(x.textContent||''));continue;}[...x.attributes].forEach(a=>{if(x.tagName==='SPAN'&&a.name==='class'&&a.value==='math-inline')return;x.removeAttribute(a.name)});walk(x)}else if(x.nodeType!==3)x.remove()}}walk(t.content);return t.innerHTML}function formatQuestionText(v){let s=esc(v).replace(/&lt;(\/?)((?:b|strong|i|em|u|sub|sup|p|div|br))&gt;/gi,'<$1$2>').replace(/&lt;span class=&quot;math-inline&quot;&gt;/gi,'<span class="math-inline">').replace(/&lt;\/span&gt;/gi,'</span>');return cleanRichHTML(s)}let richSavedRange=null;
 function captureRichSelection(){const sel=window.getSelection();if(!sel||!sel.rangeCount)return;const range=sel.getRangeAt(0);const node=range.commonAncestorContainer;const el=node.nodeType===1?node:node.parentElement;if(el?.closest?.('.rich-editor'))richSavedRange=range.cloneRange()}
 document.addEventListener('selectionchange',captureRichSelection);
 function restoreRichSelection(e){e.focus();if(richSavedRange){const sel=window.getSelection();sel.removeAllRanges();sel.addRange(richSavedRange)}}
@@ -109,7 +109,7 @@ async function init(){
    if(hasSourceCategory){
     const {data:categoryRows,error:categoryError}=await dbx().from('question_bank_categories').select('name').order('name');
     if(categoryError)throw new Error('ক্যাটাগরি লোড হয়নি: '+categoryError.message);
-    CATS=(categoryRows||[]).map(x=>x.name);
+    CATS=[...new Set([...DEFAULT_CATS,...(categoryRows||[]).map(x=>x.name)])];
     $('filterCategory').innerHTML='<option value="">সব ক্যাটাগরি</option>'+CATS.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
     await applySourceTarget();
    }
@@ -117,7 +117,7 @@ async function init(){
    if(!hasSourceCategory){
     const {data:categoryRows,error:categoryError}=await dbx().from('question_bank_categories').select('name').order('name');
     if(!categoryError&&categoryRows){
-     CATS=categoryRows.map(x=>x.name);
+     CATS=[...new Set([...DEFAULT_CATS,...categoryRows.map(x=>x.name)])];
      $('filterCategory').innerHTML='<option value="">সব ক্যাটাগরি</option>'+CATS.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
     }
     await loadFolders();
