@@ -199,7 +199,7 @@
   $('reviewExtra')?.classList.remove('hidden');
   document.querySelectorAll('.reviewSections button').forEach(b=>b.classList.toggle('active',b.dataset.section==='reports'));
   $('sectionNotice').textContent='অন্যান্য রিপোর্ট প্রয়োজন অনুযায়ী এখান থেকে খুলুন।';
-  $('reviewExtra').innerHTML='<h2>অন্যান্য রিপোর্ট ও ডাউনলোড</h2><p>নিচের প্রয়োজনীয় রিপোর্টটি নির্বাচন করুন।</p><div class="reviewSections report-submenu"><button onclick="openReviewSection(\\'overall\\')">🏆 সম্মিলিত মেধাতালিকা</button><button onclick="openReviewSection(\\'custom\\')">🧾 কাস্টম রেজাল্ট শিট</button><button onclick="openReviewSection(\\'answers\\')">📄 উত্তরপত্র ও বিস্তারিত রিপোর্ট</button><button onclick="openReviewSection(\\'export\\')">📥 রিপোর্ট ও ডেটা এক্সপোর্ট</button></div>';
+  $('reviewExtra').innerHTML='<h2>অন্যান্য রিপোর্ট ও ডাউনলোড</h2><p>নিচের প্রয়োজনীয় রিপোর্টটি নির্বাচন করুন।</p><div class="reviewSections report-submenu"><button onclick="openReviewSection(\'overall\')">🏆 সম্মিলিত মেধাতালিকা</button><button onclick="openReviewSection(\'custom\')">🧾 কাস্টম রেজাল্ট শিট</button><button onclick="openReviewSection(\'answers\')">📄 উত্তরপত্র ও বিস্তারিত রিপোর্ট</button><button onclick="openReviewSection(\'export\')">📥 রিপোর্ট ও ডেটা এক্সপোর্ট</button></div>';
   if(shouldScroll!==false)$('reviewExtra').scrollIntoView({behavior:'smooth',block:'start'});
  };
  function onCategoryChange(){if($('topReviewExaminer'))$('topReviewExaminer').value='';if($('topReviewExam'))$('topReviewExam').value='';loadCatalog().then(()=>{if($('examSelect'))$('examSelect').value='';$('resultBox')?.classList.add('hidden')})}
